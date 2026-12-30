@@ -1,0 +1,11 @@
+import type { Locale } from './api/types.ts';
+
+/** The names of the apps of Business Suite that this one works with, by their ids. */
+const NAMES: Record<string, Record<Locale, string>> = {
+  'business-checklists': { en: 'Business Checklists', fi: 'Tarkistuslistat' },
+  'customer-management': { en: 'Customer Management', fi: 'Asiakkuudenhallinta' },
+  'employee-onboarding': { en: 'Employee Onboarding', fi: 'Perehdytys' },
+  'quotation-calculator': { en: 'Quotation Calculator', fi: 'Tarjouslaskuri' },
+  'staff-manager': { en: 'Staff Manager', fi: 'Henkilöstö' },
+};
+export const appName = (id: string, locale: Locale) => NAMES[id]?.[locale] ?? id;

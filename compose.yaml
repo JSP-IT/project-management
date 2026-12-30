@@ -1,0 +1,64 @@
+# Project Management with its database. Before the first start: cp .env.example .env, and set the password in it.
+services:
+  app:
+    build: .
+    image: project-management
+    restart: unless-stopped
+    ports:
+      # Only this computer. For others, put a reverse proxy with HTTPS in front.
+      - "127.0.0.1:${PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://projectmanagement:${POSTGRES_PASSWORD}@db:5432/projectmanagement
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      TIME_ZONE: ${TIME_ZONE:-Europe/Helsinki}
+      SAMPLE_DATA: ${SAMPLE_DATA:-false}
+      # Single sign-on and Business Suite: see the README.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME:-}
+      AUTH_LOCAL_LOGIN: ${AUTH_LOCAL_LOGIN:-true}
+      SUITE_URL: ${SUITE_URL:-}
+      SUITE_INTERNAL_URL: ${SUITE_INTERNAL_URL:-}
+      # Other apps of Business Suite that this one asks. Only with single sign-on.
+      SUITE_DIRECTORY_URL: ${SUITE_DIRECTORY_URL:-}
+      SUITE_PEOPLE_URL: ${SUITE_PEOPLE_URL:-}
+      SUITE_HOURS_URL: ${SUITE_HOURS_URL:-}
+      SUITE_PROJECT_INVOICES_URL: ${SUITE_PROJECT_INVOICES_URL:-}
+      SUITE_TASK_URLS: ${SUITE_TASK_URLS:-}
+      # true: no outbound connections at all.
+      ISOLATED_MODE: ${ISOLATED_MODE:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal, web]
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: projectmanagement
+      POSTGRES_DB: projectmanagement
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the file .env}
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U projectmanagement -d projectmanagement"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+networks:
+  # The database has no way out and no port on the host.
+  internal:
+    internal: true
+  web:
+
+volumes:
+  data:

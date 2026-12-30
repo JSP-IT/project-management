@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+The first version, 0.1.0.
+
+### Added
+
+- Internal and customer projects with a code, status, owner, dates, members and their responsibilities, notes and links.
+- Tasks and subtasks as a list and on a board, milestones, a page of deadlines, and progress.
+- Planned hours, and the actual ones next to them from Timesheet when it is connected.
+- Budget and costs without VAT, for the owner of a project and administrators.
+- Three roles, checked on the server for every request, and an audit log that cannot be edited.
+- Archive, CSV files, a printable project page, a reference file for apps without a server, and a backup file with restoring.
+- Finnish and English, a light and a dark theme, and pages for phones.
+- Single sign-on with OpenID Connect, and the interfaces of the Business Suite integration contract: dashboard, agenda,
+  notifications, projects for other apps, the projects of a customer, planned projects from an accepted quotation, example
+  data, export and import.
+- Optional connections to the customers, people, hours, invoices and task lists of the other apps of Business Suite.
+- Isolated mode without any outbound connections.

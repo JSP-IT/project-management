@@ -150,6 +150,33 @@ describe('projects for other apps', () => {
       expect((await bossSuite('GET', `/customer-records${query}`)).status, query).toBe(400);
     }
   });
+
+  it('a customer has also the projects of its other records', async () => {
+    const other = await make(boss, '/api/projects', { name: 'From a quotation', customer: { name: 'B', app: 'quotation-calculator', id: 'customer:3' } });
+    const merged = await make(boss, '/api/projects', { name: 'Of the merged one', customer: { name: 'C', app: 'customer-management', id: 'customer:8' } });
+    const ask = async (refs: string, as = bossSuite, more = '') => {
+      const { status, body } = await as('GET', `/customer-records?customer=customer:12${more}&refs=${refs}`);
+      expect(status, refs).toBe(200);
+      expect(body.items, refs).toHaveLength(body.total);
+      return body.items.map((i: { id: string }) => Number(i.id.split(':')[1])).sort((a: number, b: number) => a - b);
+    };
+    const own = [club, archived].sort((a, b) => a - b);
+    expect(await ask('')).toEqual(own);
+    expect(await ask('quotation-calculator/customer:3')).toEqual([...own, other]);
+    expect(await ask('quotation-calculator%2Fcustomer%3A3%2Ccustomer-management%2Fcustomer%3A8')).toEqual([...own, other, merged]);
+    // A project that belongs for several reasons is there once.
+    expect(await ask('customer-management/customer:12,customer-management/customer:12', bossSuite, '&businessId=1234567-8')).toEqual([...own, typed].sort((a, b) => a - b));
+    // The same id in another app is another record.
+    const list = (count: number) => Array.from({ length: count }, (_, i) => `timesheet/customer:${i + 1}`).join(',');
+    expect(await ask('contract-reminder/customer:3,quotation-calculator/customer:8,quotation-calculator/customer:33')).toEqual(own);
+    expect(await ask(list(50))).toEqual(own);
+    // Only what the person may open.
+    expect(await ask('quotation-calculator/customer:3', memberSuite)).toEqual([club]);
+    expect(await ask('quotation-calculator/customer:3', strangerSuite)).toEqual([]);
+    for (const refs of ['customer:3', 'quotation-calculator/', '/customer:3', 'Quotation/customer:3', 'quotation-calculator/customer%203', 'quotation-calculator/customer:3/4', 'quotation-calculator/customer:3%0A', 'quotation-calculator/customer:3,', list(51), 'a/b&refs=a/c']) {
+      expect((await bossSuite('GET', `/customer-records?customer=customer:12&refs=${refs}`)).status, refs).toBe(400);
+    }
+  });
 });
 
 describe('a project from another app', () => {

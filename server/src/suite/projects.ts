@@ -69,15 +69,18 @@ export class SuiteProjects {
     }));
   }
 
-  /** The projects of a customer: the same record of Customer Management, or the same business ID. A name is never enough. */
-  async ofCustomer(viewer: SessionUser, { customer, businessId, limit }: { customer: string; businessId: string; limit: number }) {
-    const values: unknown[] = [viewer.userId, customer, businessId.replace(/\s/g, '').toUpperCase()];
+  /**
+   * The projects of a customer: the same record of Customer Management, one of the customer's other records in `refs`
+   * (`app/id`), or the same business ID. A name is never enough.
+   */
+  async ofCustomer(viewer: SessionUser, { customer, businessId, refs, limit }: { customer: string; businessId: string; refs: string[]; limit: number }) {
+    const values: unknown[] = [viewer.userId, [`customer-management/${customer}`, ...refs], businessId.replace(/\s/g, '').toUpperCase()];
     const { rows } = await this.ctx.db.query<{ id: number; code: string; name: string; status: ProjectRecord['status']; archivedAt: Date | null; date: string; total: number }>(
       `SELECT p.id, p.code, p.name, p.status, p.archived_at AS "archivedAt", COALESCE(p.start_date, (p.created_at AT TIME ZONE $${values.push(this.ctx.config.timeZone)})::date) AS date,
               count(*) OVER () AS total
          FROM projects p
         WHERE ${visibleProjects(viewer, values)} AND $1::bigint IS NOT NULL
-          AND ((p.customer_app = 'customer-management' AND p.customer_ref = $2) OR ($3 <> '' AND upper(regexp_replace(p.customer_business_id, '\\s', '', 'g')) = $3))
+          AND ((p.customer_app || '/' || p.customer_ref) = ANY($2::text[]) OR ($3 <> '' AND upper(regexp_replace(p.customer_business_id, '\\s', '', 'g')) = $3))
         ORDER BY date DESC, p.id DESC LIMIT $${values.push(limit)}`,
       values,
     );

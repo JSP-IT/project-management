@@ -146,8 +146,10 @@ ones. `limit` is from 1 to 50.
 
 ## Projects of a customer
 
-`GET /api/suite/customer-records?customer=customer:12&businessId=1234567-8&limit=20` gives the projects whose customer is this
-record of Customer Management, or has the same business ID without regard to spaces and case. A name alone is never enough. Every
+`GET /api/suite/customer-records?customer=customer:12&businessId=1234567-8&refs=quotation-calculator/customer:3&limit=20` gives the
+projects whose customer is this record of Customer Management, or has the same business ID without regard to spaces and case.
+`refs` is optional: the other records that Customer Management knows to be the same customer, as `<app>/<id>` separated by
+commas, at most 50. A project whose customer came from one of them belongs to the customer too. A name alone is never enough. Every
 status is included, newest first, and `total` tells how many there are. The amounts are not told.
 
 ```json

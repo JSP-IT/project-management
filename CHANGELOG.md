@@ -18,8 +18,8 @@ The first version, 0.1.0.
 - Archive, CSV files, a printable project page, a reference file for apps without a server, and a backup file with restoring.
 - Finnish and English, a light and a dark theme, and pages for phones.
 - Single sign-on with OpenID Connect, and the interfaces of the Business Suite integration contract: dashboard, agenda,
-  notifications, projects for other apps, the projects of a customer, planned projects from an accepted quotation, example
-  data, export and import.
+  notifications, projects for other apps, the projects of a customer also by its records in other apps, planned
+  projects from an accepted quotation, example data, export and import.
 - The example data tells the same story as that of the other apps of Business Suite: the club room renovation has the sum of the
   quotation and the dates of the contract, and links to them, to the customer and to the invoice.
 - Optional connections to the customers, people, hours, invoices and task lists of the other apps of Business Suite.

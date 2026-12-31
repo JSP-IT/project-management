@@ -198,7 +198,25 @@ export const projectsQuery = z.object({
     .transform((ids) => ids.map((x) => Number(PROJECT_ID.exec(x)?.[1] ?? 0)).filter((n) => n > 0))
     .optional(),
 });
-export const customerRecordsQuery = z.object({ customer: recordId, businessId: z.string().max(50).default(''), limit: listLimit.default(20) });
+/** The other records of the same customer, as `app/id` separated by commas. */
+const recordRefs = z
+  .string()
+  .transform((s) => (s === '' ? [] : [...new Set(s.split(','))]))
+  .refine(
+    (refs) =>
+      refs.length <= 50 &&
+      refs.every((ref) => {
+        const [app = '', id = '', ...more] = ref.split('/');
+        return APP.test(app) && RECORD.test(id) && more.length === 0;
+      }),
+    { message: 'invalid_refs' },
+  );
+export const customerRecordsQuery = z.object({
+  customer: recordId,
+  businessId: z.string().max(50).default(''),
+  refs: recordRefs.default([]),
+  limit: listLimit.default(20),
+});
 
 /** Null, a missing field and an empty text are the same for another app. */
 const optional = (max: number) =>

@@ -30,7 +30,9 @@ beforeAll(async () => {
       const [, app = '', path = ''] = /^\/([^/]+)\/api\/suite(.*)$/.exec(req.url ?? '') ?? [];
       const question = { method: req.method!, path, token: req.headers.authorization, lang: req.headers['accept-language'], key: req.headers['idempotency-key'], body: body ? JSON.parse(body) : null };
       asked.push(question);
-      (answers[app] ?? ((_q, r) => void r.writeHead(404).end()))(question, res);
+      const answer = new Map(Object.entries(answers)).get(app);
+      if (typeof answer === 'function') answer(question, res);
+      else res.writeHead(404).end();
     });
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));

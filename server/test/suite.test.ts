@@ -490,14 +490,18 @@ describe('example data', () => {
       const id = Number(/^https:\/\/projects\.example\.test\/projects\/(\d+)$/.exec(added.records['project-clubroom'])?.[1]);
       expect((await admin('GET', '/demo')).body.demo).toEqual(added);
       const page = async () => (await boss.api('GET', `/api/projects/${id}`)).body;
+      // An address that does not tell which record it is of links nothing.
+      await admin('PUT', '/demo/links', { links: { 'quotation-clubroom': 'https://quotes.example.com/', 'customer-koivurinne': 'https://customers.example.com/customers' } });
       expect(await page()).toMatchObject({ name, source: null, links: [] });
 
       const answer = await admin('PUT', '/demo/links', { links });
       expect(answer).toMatchObject({ status: 200, body: { contract: 1, app: 'project-management', demo: { present: true, records: added.records } } });
       const linked = await page();
+      // The ids are the real ones, so that Customer Management finds the project also by its own id.
+      expect((await admin('GET', '/customer-records?customer=customer:1')).body.total).toBe(2);
       expect(linked).toMatchObject({
-        customer: { app: 'customer-management', url: links['customer-koivurinne'] },
-        source: { app: 'quotation-calculator', title: name, url: links['quotation-clubroom'] },
+        customer: { app: 'customer-management', id: 'customer:1', url: links['customer-koivurinne'] },
+        source: { app: 'quotation-calculator', id: 'quote:4', title: name, url: links['quotation-clubroom'] },
         links: [{ title: titles[0], url: links['contract-clubroom'] }, { title: titles[1], url: links['invoice-clubroom'] }],
       });
       // The same again changes nothing, and what is not told stays.

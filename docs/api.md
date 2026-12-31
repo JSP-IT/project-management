@@ -200,8 +200,9 @@ examples:
 | `quotation-clubroom` | The record that the club room renovation was made from |
 | `contract-clubroom`, `invoice-clubroom` | Links of the club room renovation |
 
-Other keys and addresses of more than 500 characters are ignored. A body of another shape, more than 100 links, or an address that is not
-`http` or `https` or has more than 2000 characters is a `400`. Real projects are never changed.
+The number at the end of the address of the customer and the quotation is the record's id there (`…/quotes/4` is `quote:4`), and
+without one the address is ignored. So are other keys and addresses of more than 500 characters. A body of another shape, more than 100
+links, or an address that is not `http` or `https` or has more than 2000 characters is a `400`. Real projects are never changed.
 
 ## Export and import
 

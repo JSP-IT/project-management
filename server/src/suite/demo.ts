@@ -199,20 +199,25 @@ const MAX_LINK = 500;
 
 /**
  * Links the example projects to the example records of the other apps, whose addresses the dashboard tells. Other keys and
- * the organisation's own projects are left alone, and the same links again change nothing. The ids are not real ones: the
- * links are only for opening a page.
+ * the organisation's own projects are left alone, and the same links again change nothing. The id of a customer or a
+ * quotation is the number at the end of its address, so that the app of the record recognizes it.
  */
 export async function linkDemo(tx: Queryable, links: Record<string, string>, now: Date): Promise<void> {
   const url = (key: string) => (Object.hasOwn(links, key) && links[key]!.length <= MAX_LINK ? links[key]! : null);
-  const customer = url('customer-koivurinne');
+  const record = (key: string, kind: string) => {
+    const address = url(key);
+    const number = address && /\/(\d{1,18})\/?$/.exec(new URL(address).pathname)?.[1];
+    return number ? { id: `${kind}:${number}`, url: address } : null;
+  };
+  const customer = record('customer-koivurinne', 'customer');
   if (customer) {
-    await tx.query("UPDATE projects SET customer_app = 'customer-management', customer_ref = 'customer:demo-1', customer_url = $1 WHERE demo AND customer_name = ANY($2)", [customer, Object.values(CUSTOMER.name)]);
+    await tx.query("UPDATE projects SET customer_app = 'customer-management', customer_ref = $1, customer_url = $2 WHERE demo AND customer_name = ANY($3)", [customer.id, customer.url, Object.values(CUSTOMER.name)]);
   }
   const project = await clubRoom(tx);
   if (!project) return;
-  const quotation = url('quotation-clubroom');
+  const quotation = record('quotation-clubroom', 'quote');
   if (quotation) {
-    await tx.query("UPDATE projects SET source_app = 'quotation-calculator', source_ref = 'quote:demo-1', source_title = name, source_url = $1 WHERE id = $2", [quotation, project.id]);
+    await tx.query("UPDATE projects SET source_app = 'quotation-calculator', source_ref = $1, source_title = name, source_url = $2 WHERE id = $3", [quotation.id, quotation.url, project.id]);
   }
   const lang: Lang = project.name === CLUB_ROOM.en ? 'en' : 'fi';
   for (const [key, title] of Object.entries(RECORD_LINKS)) {

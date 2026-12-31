@@ -23,13 +23,14 @@ The pages use other routes under `/api/`. They take only the session of a browse
 | `GET /api/suite/projects` | any | Projects, for an app that refers to them |
 | `GET /api/suite/customer-records` | any | The projects of a customer |
 | `POST /api/suite/project-drafts` | manager, admin | Makes a planned project |
-| `GET /api/suite/demo` | any | Whether there is example data |
+| `GET /api/suite/demo` | any | Whether there is example data, and the address of the club room renovation |
 | `POST /api/suite/demo`, `DELETE /api/suite/demo` | admin | Adds or removes example data |
+| `PUT /api/suite/demo/links` | admin | Links the example projects to the examples of the other apps |
 | `GET /api/suite/export` | admin | Everything the organisation has in the app |
 | `GET /api/suite/import`, `POST /api/suite/import` | admin | Whether an import is possible; the import |
 
 Every endpoint gives only what the person may open in the app: administrators every project, others those that they own or
-are a member of. The contract's endpoint for links in example data (`PUT /api/suite/demo/links`) is not offered.
+are a member of.
 
 ## Sign-out from the provider
 
@@ -185,6 +186,22 @@ projects are removed. The invented people have no accounts, and their addresses 
 
 The first project belongs to the first real account with the role of a project manager, or else to the person who adds the data. That
 person owns the rest and has a few of the tasks.
+
+The club room renovation (*Kerhohuoneen remontti*) goes through several apps. Its budget is the sum of the example quotation in Quotation
+Calculator, and its dates are those of the draft of the contract in Contract Reminder. Every answer has its address in `demo.records` as
+`project-clubroom`, when it is there.
+
+`PUT /api/suite/demo/links` with `{"links": {"<key>": "https://…"}}` gives the example projects the addresses of the other apps'
+examples:
+
+| Key | Where it is shown |
+| --- | --- |
+| `customer-koivurinne` | The customer of the example projects for Koivurinne |
+| `quotation-clubroom` | The record that the club room renovation was made from |
+| `contract-clubroom`, `invoice-clubroom` | Links of the club room renovation |
+
+Other keys and addresses of more than 500 characters are ignored. A body of another shape, more than 100 links, or an address that is not
+`http` or `https` or has more than 2000 characters is a `400`. Real projects are never changed.
 
 ## Export and import
 

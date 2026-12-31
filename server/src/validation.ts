@@ -174,6 +174,10 @@ const tz = z
   }, 'invalid_time_zone')
   .optional();
 export const demoQuery = z.object({ tz });
+/** The pages of the other apps' example records by key. Any fault refuses the whole request. */
+export const demoLinksBody = z.object({
+  links: z.record(z.string(), z.string().refine((url) => isHttpUrl(url, 2000), 'invalid_url')).refine((links) => Object.keys(links).length <= 100, 'too_many'),
+});
 export const feedQuery = z.object({ date: date.optional(), tz });
 export const agendaQuery = z
   // An unknown scope is the same as none.

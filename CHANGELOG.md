@@ -20,5 +20,7 @@ The first version, 0.1.0.
 - Single sign-on with OpenID Connect, and the interfaces of the Business Suite integration contract: dashboard, agenda,
   notifications, projects for other apps, the projects of a customer, planned projects from an accepted quotation, example
   data, export and import.
+- The example data tells the same story as that of the other apps of Business Suite: the club room renovation has the sum of the
+  quotation and the dates of the contract, and links to them, to the customer and to the invoice.
 - Optional connections to the customers, people, hours, invoices and task lists of the other apps of Business Suite.
 - Isolated mode without any outbound connections.

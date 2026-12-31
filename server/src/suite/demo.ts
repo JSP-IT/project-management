@@ -27,6 +27,8 @@ interface Project {
   description: Text;
   status: 'planned' | 'active' | 'completed';
   customer: boolean;
+  /** The day when the project was made here, when it is not three days before the start. */
+  made?: number;
   start: number;
   end: number;
   rate?: number;
@@ -38,53 +40,58 @@ interface Project {
   note?: Text;
 }
 
+const CLUB_ROOM: Text = { fi: 'Kerhohuoneen remontti', en: 'Club room renovation' };
+
 const PROJECTS: Project[] = [
+  // Quotation Calculator has the accepted quotation of this work and Contract Reminder the draft of its contract: the same sum
+  // and hours, and the same first and last day.
   {
-    name: { fi: 'Kerhohuoneen remontti', en: 'Club room renovation' },
+    name: CLUB_ROOM,
     description: {
-      fi: 'Taloyhtiön kerhohuoneen maalaus, uusi lattia ja akustiikkapaneelit. Tilaa käytetään iltaisin, joten työt tehdään arkisin klo 8–16.',
-      en: 'Painting, a new floor and acoustic panels for the club room of the housing company. The room is used in the evenings, so the work is done on weekdays from 8 to 16.',
+      fi: 'Taloyhtiön kerhohuoneen maalaus ja uusi lattia. Tilaa käytetään iltaisin, joten työt tehdään arkisin klo 8–16.',
+      en: 'Painting and a new floor for the club room of the housing company. The room is used in the evenings, so the work is done on weekdays from 8 to 16.',
     },
     status: 'active',
     customer: true,
-    start: -21,
-    end: 24,
+    made: -18,
+    start: 14,
+    end: 42,
     rate: 58,
-    budget: 7460,
+    budget: 4510.8,
     members: [
       ['Mikko Rantanen', { fi: 'Työnjohto', en: 'Site lead' }],
-      ['Oskari Heikkinen', { fi: 'Asennus', en: 'Installation' }],
+      ['Oskari Heikkinen', { fi: 'Purku ja maalaus', en: 'Demolition and painting' }],
       ['Kerttu Laakso', { fi: 'Avustavat työt', en: 'Assistant' }],
     ],
     milestones: [
-      [{ fi: 'Purku valmis', en: 'Demolition done' }, -9, true],
-      [{ fi: 'Seinät ja lattia valmiit', en: 'Walls and floor done' }, 9, false],
-      [{ fi: 'Luovutus taloyhtiölle', en: 'Handover to the housing company' }, 23, false],
+      [{ fi: 'Mitat tarkistettu', en: 'Measurements checked' }, -6, true],
+      [{ fi: 'Tarvikkeet valmiina', en: 'Materials ready' }, 13, false],
+      [{ fi: 'Seinät ja lattia valmiit', en: 'Walls and floor done' }, 38, false],
+      [{ fi: 'Luovutus taloyhtiölle', en: 'Handover to the housing company' }, 42, false],
     ],
     tasks: [
-      { title: { fi: 'Vanhan lattian purku', en: 'Remove the old floor' }, hours: 12, due: -10, who: 'Oskari Heikkinen', state: 'done', milestone: 0 },
-      { title: { fi: 'Jätteiden vienti', en: 'Take away the waste' }, hours: 3, due: -9, who: 'Kerttu Laakso', state: 'done', milestone: 0 },
+      { title: { fi: 'Mittaa tila ja tarkista määrät', en: 'Measure the room and check the quantities' }, hours: 2, due: -6, who: 'Mikko Rantanen', state: 'done', milestone: 0 },
+      { title: { fi: 'Tilaa vinyylilankut', en: 'Order the vinyl planks' }, hours: 1, due: -4, who: 'Mikko Rantanen', state: 'done', milestone: 1 },
+      { title: { fi: 'Tilaa maalit', en: 'Order the paint' }, hours: 1, due: -2, who: ME, milestone: 1 },
+      { title: { fi: 'Varaa jätelava', en: 'Book a skip for the waste' }, hours: 1, due: 5, who: 'Kerttu Laakso', state: 'doing', milestone: 1 },
+      { title: { fi: 'Vanhan lattian purku', en: 'Remove the old floor' }, hours: 8, due: 16, who: 'Oskari Heikkinen', milestone: 2 },
       {
         title: { fi: 'Seinien maalaus', en: 'Paint the walls' },
-        due: 3,
+        due: 28,
         who: 'Oskari Heikkinen',
-        state: 'doing',
-        milestone: 1,
+        milestone: 2,
         subtasks: [
-          { title: { fi: 'Tasoitus ja hionta', en: 'Filling and sanding' }, hours: 10, due: -3, who: 'Oskari Heikkinen', state: 'done' },
-          { title: { fi: 'Pohjamaali', en: 'Primer' }, hours: 6, due: 0, who: 'Oskari Heikkinen', state: 'doing' },
-          { title: { fi: 'Pintamaali kahteen kertaan', en: 'Two coats of paint' }, hours: 8, due: 3, who: 'Kerttu Laakso' },
+          { title: { fi: 'Tasoitus ja hionta', en: 'Filling and sanding' }, hours: 8, due: 20, who: 'Oskari Heikkinen' },
+          { title: { fi: 'Pohjamaali', en: 'Primer' }, hours: 6, due: 23, who: 'Oskari Heikkinen' },
+          { title: { fi: 'Pintamaali kahteen kertaan', en: 'Two coats of paint' }, hours: 10, due: 28, who: 'Oskari Heikkinen' },
         ],
       },
-      { title: { fi: 'Vinyylilankun asennus', en: 'Install the vinyl floor' }, hours: 18, due: 8, who: 'Mikko Rantanen', milestone: 1 },
-      { title: { fi: 'Tilaa akustiikkapaneelit', en: 'Order the acoustic panels' }, hours: 1, due: -2, who: ME, milestone: 2 },
-      { title: { fi: 'Paneelien asennus', en: 'Install the panels' }, hours: 8, due: 16, who: 'Oskari Heikkinen', milestone: 2 },
-      { title: { fi: 'Loppusiivous ja tarkastus', en: 'Final cleaning and inspection' }, hours: 5, due: 22, who: 'Mikko Rantanen', milestone: 2 },
+      { title: { fi: 'Vinyylilankun asennus', en: 'Install the vinyl floor' }, hours: 16, due: 37, who: 'Mikko Rantanen', milestone: 2 },
+      { title: { fi: 'Loppusiivous ja tarkastus', en: 'Final cleaning and inspection' }, hours: 4, due: 41, who: 'Mikko Rantanen', milestone: 3 },
     ],
     costs: [
-      [{ fi: 'Maalit ja tasoitteet', en: 'Paint and fillers' }, -8, 486.5],
-      [{ fi: 'Vinyylilankku 62 m²', en: 'Vinyl flooring, 62 m²' }, -5, 1519],
-      [{ fi: 'Jätemaksu', en: 'Waste fee' }, -9, 140],
+      [{ fi: 'Vinyylilankku 40 m²', en: 'Vinyl flooring, 40 m²' }, -4, 980],
+      [{ fi: 'Kosteusmittaus', en: 'Moisture measurement' }, -6, 95],
     ],
     note: {
       fi: 'Isännöitsijä pyysi, että pihalla ei pysäköidä oven eteen. Avain haetaan huoltoyhtiöltä aamuisin.',
@@ -144,6 +151,8 @@ const PROJECTS: Project[] = [
 ];
 const CUSTOMER = {
   name: { fi: 'Asunto Oy Koivurinne', en: 'Koivurinne Housing Company' },
+  /** Invented, with a right check digit: the same as in the other apps. */
+  businessId: '0000001-9',
   contact: 'Anna Laine',
   email: 'anna.laine@demo.invalid',
   address: 'Koivurinteentie 4\n02100 Espoo',
@@ -157,20 +166,61 @@ const address = (name: string) => `${name.normalize('NFD').replace(/\p{M}/gu, ''
 export interface DemoState {
   present: boolean;
   items: number;
+  /** The pages of the example records that other apps link to, by the keys of the integration contract. */
+  records?: Record<string, string>;
 }
 
-export async function demoState(db: Queryable): Promise<DemoState> {
+/** The project that the examples of the other apps are about too. */
+const clubRoom = async (db: Queryable) =>
+  (await db.query<{ id: number; name: string }>('SELECT id, name FROM projects WHERE demo AND name = ANY($1) ORDER BY id LIMIT 1', [Object.values(CLUB_ROOM)])).rows[0];
+
+export async function demoState(db: Queryable, publicUrl: string | null = null): Promise<DemoState> {
   const { rows } = await db.query<{ items: number }>(
     `WITH demo AS (SELECT id FROM projects WHERE demo)
      SELECT ${['members', 'milestones', 'tasks', 'notes', 'links', 'costs'].map((table) => `(SELECT count(*) FROM ${table} WHERE project_id IN (SELECT id FROM demo))`).join(' + ')}
             + (SELECT count(*) FROM demo) AS items`,
   );
-  return { present: rows[0]!.items > 0, items: rows[0]!.items };
+  const project = publicUrl ? await clubRoom(db) : undefined;
+  return { present: rows[0]!.items > 0, items: rows[0]!.items, ...(project ? { records: { 'project-clubroom': `${publicUrl}/projects/${project.id}` } } : {}) };
 }
 
 /** Removes the marked projects with everything in them. */
 export async function removeDemo(tx: Queryable): Promise<void> {
   await tx.query('DELETE FROM projects WHERE demo');
+}
+
+/** The links that the club room renovation gets among its own, with their titles. */
+const RECORD_LINKS: Record<string, Text> = {
+  'contract-clubroom': { fi: 'Sopimuksen luonnos', en: 'Draft of the contract' },
+  'invoice-clubroom': { fi: '1. osan lasku', en: 'Invoice for the first part' },
+};
+/** A longer address does not fit in a link of a project. */
+const MAX_LINK = 500;
+
+/**
+ * Links the example projects to the example records of the other apps, whose addresses the dashboard tells. Other keys and
+ * the organisation's own projects are left alone, and the same links again change nothing. The ids are not real ones: the
+ * links are only for opening a page.
+ */
+export async function linkDemo(tx: Queryable, links: Record<string, string>, now: Date): Promise<void> {
+  const url = (key: string) => (Object.hasOwn(links, key) && links[key]!.length <= MAX_LINK ? links[key]! : null);
+  const customer = url('customer-koivurinne');
+  if (customer) {
+    await tx.query("UPDATE projects SET customer_app = 'customer-management', customer_ref = 'customer:demo-1', customer_url = $1 WHERE demo AND customer_name = ANY($2)", [customer, Object.values(CUSTOMER.name)]);
+  }
+  const project = await clubRoom(tx);
+  if (!project) return;
+  const quotation = url('quotation-clubroom');
+  if (quotation) {
+    await tx.query("UPDATE projects SET source_app = 'quotation-calculator', source_ref = 'quote:demo-1', source_title = name, source_url = $1 WHERE id = $2", [quotation, project.id]);
+  }
+  const lang: Lang = project.name === CLUB_ROOM.en ? 'en' : 'fi';
+  for (const [key, title] of Object.entries(RECORD_LINKS)) {
+    const address = url(key);
+    if (!address) continue;
+    const { rows } = await tx.query('UPDATE links SET url = $1 WHERE project_id = $2 AND title = $3 RETURNING id', [address, project.id, title[lang]]);
+    if (rows.length === 0) await tx.query('INSERT INTO links (project_id, title, url, created_at) VALUES ($1, $2, $3, $4)', [project.id, title[lang], address, now]);
+  }
 }
 
 /** Adds the set in the place of an earlier one, with days counted from `today`. The first project goes to a real manager, if there is one. */
@@ -194,10 +244,11 @@ export async function addDemo(tx: Queryable, me: number, lang: Lang, today: stri
 
   for (const [index, p] of PROJECTS.entries()) {
     const customer = p.customer ? CUSTOMER : null;
+    const made = p.made ?? p.start - 3;
     const projectId = await insert(
-      `INSERT INTO projects (code, name, description, status, owner_id, start_date, end_date, billable, hourly_rate, budget, customer_name, customer_contact,
-                             customer_email, customer_address, demo, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, true, $15, $15)`,
+      `INSERT INTO projects (code, name, description, status, owner_id, start_date, end_date, billable, hourly_rate, budget, customer_name, customer_business_id,
+                             customer_contact, customer_email, customer_address, demo, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, true, $16, $16)`,
       [
         nextCode(),
         p.name[lang],
@@ -210,22 +261,23 @@ export async function addDemo(tx: Queryable, me: number, lang: Lang, today: stri
         p.rate ?? null,
         p.budget ?? null,
         customer?.name[lang] ?? null,
+        customer?.businessId ?? '',
         customer?.contact ?? '',
         customer?.email ?? '',
         customer?.address ?? '',
-        at(p.start - 3),
+        at(made),
       ],
     );
     const members = new Map<string, number>();
     const addMember = async (name: string, responsibility: string) =>
-      insert('INSERT INTO members (project_id, name, email, responsibility, created_at) VALUES ($1, $2, $3, $4, $5)', [projectId, name, address(name), responsibility, at(p.start - 3)]);
+      insert('INSERT INTO members (project_id, name, email, responsibility, created_at) VALUES ($1, $2, $3, $4, $5)', [projectId, name, address(name), responsibility, at(made)]);
     for (const [name, responsibility] of p.members) members.set(name, await addMember(name, responsibility[lang]));
     if (p.tasks.some((t) => t.who === ME)) {
-      members.set(ME, await insert('INSERT INTO members (project_id, user_id, name, email, created_at) SELECT $1, id, name, email, $3 FROM users WHERE id = $2', [projectId, me, at(p.start - 3)]));
+      members.set(ME, await insert('INSERT INTO members (project_id, user_id, name, email, created_at) SELECT $1, id, name, email, $3 FROM users WHERE id = $2', [projectId, me, at(made)]));
     }
     const milestones: number[] = [];
     for (const [name, due, done] of p.milestones) {
-      milestones.push(await insert('INSERT INTO milestones (project_id, name, due_date, done_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)', [projectId, name[lang], day(due), done ? at(due) : null, at(p.start - 3)]));
+      milestones.push(await insert('INSERT INTO milestones (project_id, name, due_date, done_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)', [projectId, name[lang], day(due), done ? at(due) : null, at(made)]));
     }
     let position = 0;
     const addTask = async (t: Task, parentId: number | null): Promise<void> => {
@@ -242,9 +294,9 @@ export async function addDemo(tx: Queryable, me: number, lang: Lang, today: stri
           t.state ?? 'todo',
           t.due === undefined ? null : day(t.due),
           t.hours ?? null,
-          t.who === undefined ? null : at(p.start),
+          t.who === undefined ? null : at(made + 3),
           t.state === 'done' ? at(t.due!) : null,
-          at(p.start - 2),
+          at(made + 1),
         ],
       );
       for (const sub of t.subtasks ?? []) await addTask(sub, id);
@@ -253,6 +305,6 @@ export async function addDemo(tx: Queryable, me: number, lang: Lang, today: stri
     for (const [description, date, amount] of p.costs ?? []) {
       await tx.query('INSERT INTO costs (project_id, date, description, amount, created_at) VALUES ($1, $2, $3, $4, $5)', [projectId, day(date), description[lang], amount, at(date)]);
     }
-    if (p.note) await tx.query('INSERT INTO notes (project_id, author_id, text, created_at) VALUES ($1, $2, $3, $4)', [projectId, me, p.note[lang], at(p.start + 1)]);
+    if (p.note) await tx.query('INSERT INTO notes (project_id, author_id, text, created_at) VALUES ($1, $2, $3, $4)', [projectId, me, p.note[lang], at(made + 4)]);
   }
 }

@@ -10,12 +10,12 @@ import { HttpError } from '../errors.ts';
 import { access, currentUser, type AppContext } from '../http.ts';
 import { ProjectService } from '../services/projects.ts';
 import { TaskService } from '../services/tasks.ts';
-import { addDemo, demoState, lockDemo, removeDemo } from '../suite/demo.ts';
+import { addDemo, demoState, linkDemo, lockDemo, removeDemo } from '../suite/demo.ts';
 import { SuiteItems } from '../suite/items.ts';
 import { suiteText } from '../suite/messages.ts';
 import { SuiteProjects } from '../suite/projects.ts';
 import { exportDocument, IMPORT_BODY_LIMIT, importBody, importDocument, ImportRefused, importStatus } from '../suite/transfer.ts';
-import { agendaQuery, customerRecordsQuery, demoQuery, feedQuery, idempotencyKey, idParams, notificationsQuery, projectDraftBody, projectsQuery } from '../validation.ts';
+import { agendaQuery, customerRecordsQuery, demoLinksBody, demoQuery, feedQuery, idempotencyKey, idParams, notificationsQuery, projectDraftBody, projectsQuery } from '../validation.ts';
 
 const NOTIFICATION_DAYS = 30;
 /** 100 tasks and the longest notes, also when every character is written as an escape. */
@@ -71,10 +71,10 @@ export function registerSuiteRoutes(app: FastifyInstance, ctx: AppContext): void
       await lockDemo(tx);
       await change(tx);
       await audit(tx, ctx.now(), { ...entry, entity: 'settings' });
-      return answer({ demo: await demoState(tx) });
+      return answer({ demo: await demoState(tx, ctx.config.publicUrl) });
     });
 
-  app.get('/api/suite/demo', access('suite'), async () => answer({ demo: await demoState(ctx.db) }));
+  app.get('/api/suite/demo', access('suite'), async () => answer({ demo: await demoState(ctx.db, ctx.config.publicUrl) }));
 
   app.post('/api/suite/demo', access('suiteAdmin'), async (req) => {
     const { tz = zone } = demoQuery.parse(req.query);
@@ -84,6 +84,16 @@ export function registerSuiteRoutes(app: FastifyInstance, ctx: AppContext): void
 
   app.delete('/api/suite/demo', access('suiteAdmin'), async (req) => {
     return changeDemo({ actorId: currentUser(req).userId, action: 'suite.demo_remove' }, removeDemo);
+  });
+
+  /** The pages of the other apps' example records, for the example projects here. */
+  app.put('/api/suite/demo/links', access('suiteAdmin'), async (req) => {
+    const { links } = demoLinksBody.parse(req.body);
+    return ctx.db.transaction(async (tx) => {
+      await lockDemo(tx);
+      await linkDemo(tx, links, ctx.now());
+      return answer({ demo: await demoState(tx, ctx.config.publicUrl) });
+    });
   });
 
   app.get('/api/suite/export', access('suiteAdmin'), async (req) => exportDocument(ctx, currentUser(req), 'suite.export'));

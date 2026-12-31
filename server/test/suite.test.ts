@@ -18,6 +18,7 @@ const ROUTES: [method: string, path: string, needed: Role][] = [
   ['GET', '/demo', 'employee'],
   ['POST', '/demo', 'admin'],
   ['DELETE', '/demo', 'admin'],
+  ['PUT', '/demo/links', 'admin'],
   ['GET', '/export', 'admin'],
   ['GET', '/import', 'admin'],
   ['POST', '/import', 'admin'],
@@ -55,7 +56,8 @@ describe('access to the interfaces', () => {
 
   it.each(ROUTES)('%s %s needs a role: %s', async (method, path, needed) => {
     expect(await as.nobody(method, path)).toMatchObject({ status: 403, body: { error: 'forbidden', message: 'Sinulla ei ole pääsyä tähän sovellukseen.' } });
-    const granted = method === 'POST' && path !== '/demo' ? 400 : 200;
+    // Without a body.
+    const granted = (method === 'POST' && path !== '/demo') || method === 'PUT' ? 400 : 200;
     for (const [i, role] of (['employee', 'manager', 'admin'] as const).entries()) {
       expect([role, (await as[role](method, path)).status]).toEqual([role, i >= ['employee', 'manager', 'admin'].indexOf(needed) ? granted : 403]);
     }
@@ -460,8 +462,10 @@ describe('example data', () => {
     expect(added.body.demo.present).toBe(true);
     expect(added.body.demo.items).toBeGreaterThan(30);
     expect(await codes()).toEqual(['DEMO-002', 'DEMO-003', 'DEMO-004', 'DEMO-005']);
-    // Again and in another language: the same amount in the place of the first.
-    expect((await fi('POST', '/demo')).body).toEqual(added.body);
+    // Again and in another language: the same amount in the place of the first, at a new address.
+    const again = (await fi('POST', '/demo')).body;
+    expect(again.demo.items).toBe(added.body.demo.items);
+    expect(again.demo.records).not.toEqual(added.body.demo.records);
     expect(await codes()).toEqual(['ESIM-001', 'ESIM-002', 'ESIM-003', 'ESIM-004']);
     // The dashboard has something to show at once, and nobody can sign in as the invented people.
     const numbers = (await en('GET', '/summary')).body.items as { value: number }[];
@@ -474,5 +478,83 @@ describe('example data', () => {
     expect((await boss.api('GET', `/api/projects/${real}`)).body).toEqual(before);
     expect((await w.db.query('SELECT 1 FROM projects')).rows).toHaveLength(1);
     expect((await w.db.query("SELECT action FROM audit_log WHERE action LIKE 'suite.%' ORDER BY id")).rows.map((r) => r.action)).toEqual(['suite.demo_add', 'suite.demo_add', 'suite.demo_remove']);
+  });
+
+  it('is the same story as in the other apps', async () => {
+    const w = await ssoWorld(provider.get());
+    const admin = await suite(w, provider.get(), claims('admin', 'admin'));
+    await admin('POST', '/demo');
+    const today = (await admin('GET', '/feed')).body.date as string;
+    const { rows } = await w.db.query(
+      'SELECT name, status, start_date - $1::date AS start, end_date - $1::date AS end, budget, customer_name AS customer, customer_business_id AS "businessId" FROM projects WHERE demo AND customer_name IS NOT NULL ORDER BY id',
+      [today],
+    );
+    // The sum of the quotation, and the days of the contract made from it.
+    expect(rows[0]).toEqual({ name: 'Club room renovation', status: 'active', start: 14, end: 42, budget: 4510.8, customer: 'Koivurinne Housing Company', businessId: '0000001-9' });
+    expect(rows[1]).toMatchObject({ customer: 'Koivurinne Housing Company', businessId: '0000001-9' });
+    // Customer Management finds the projects by the business ID, as it does real ones.
+    expect((await admin('GET', '/customer-records?customer=customer:1&businessId=0000001-9')).body.total).toBe(2);
+  });
+
+  it('gives the page of the club room renovation, and links it to the other apps', async () => {
+    const w = await ssoWorld(provider.get());
+    const boss = await w.person('Boss', 'manager');
+    const real = await make(boss, '/api/projects', { name: 'Club room renovation', customer: { name: 'Koivurinne Housing Company' } });
+    const before = (await boss.api('GET', `/api/projects/${real}`)).body;
+    const links = {
+      'customer-koivurinne': 'https://customers.example.com/customers/1',
+      'quotation-clubroom': 'https://quotes.example.com/quotes/4',
+      'contract-clubroom': 'https://contracts.example.com/contracts/9',
+      'invoice-clubroom': 'https://invoices.example.com/invoices/7',
+      'onboarding-antti': 'https://onboarding.example.com/plans/3',
+    };
+    for (const [lang, name, titles] of [
+      ['en', 'Club room renovation', ['Draft of the contract', 'Invoice for the first part']],
+      ['fi', 'Kerhohuoneen remontti', ['Sopimuksen luonnos', '1. osan lasku']],
+    ] as const) {
+      const admin = await suite(w, provider.get(), claims('admin', 'admin'), lang);
+      const added = (await admin('POST', '/demo')).body.demo;
+      const id = Number(/^https:\/\/projects\.example\.test\/projects\/(\d+)$/.exec(added.records['project-clubroom'])?.[1]);
+      expect((await admin('GET', '/demo')).body.demo).toEqual(added);
+      const page = async () => (await boss.api('GET', `/api/projects/${id}`)).body;
+      // An address that does not tell which record it is of links nothing.
+      await admin('PUT', '/demo/links', { links: { 'quotation-clubroom': 'https://quotes.example.com/', 'customer-koivurinne': 'https://customers.example.com/customers' } });
+      expect(await page()).toMatchObject({ name, source: null, links: [] });
+
+      const answer = await admin('PUT', '/demo/links', { links });
+      expect(answer).toMatchObject({ status: 200, body: { contract: 1, app: 'project-management', demo: { present: true, records: added.records } } });
+      const linked = await page();
+      // The ids are the real ones, so that Customer Management finds the project also by its own id.
+      expect((await admin('GET', '/customer-records?customer=customer:1')).body.total).toBe(2);
+      expect(linked).toMatchObject({
+        customer: { app: 'customer-management', id: 'customer:1', url: links['customer-koivurinne'] },
+        source: { app: 'quotation-calculator', id: 'quote:4', title: name, url: links['quotation-clubroom'] },
+        links: [{ title: titles[0], url: links['contract-clubroom'] }, { title: titles[1], url: links['invoice-clubroom'] }],
+      });
+      // The same again changes nothing, and what is not told stays.
+      expect((await admin('PUT', '/demo/links', { links })).body).toEqual(answer.body);
+      await admin('PUT', '/demo/links', { links: {} });
+      expect(await page()).toEqual(linked);
+      const moved = 'https://invoices.example.com/invoices/8';
+      await admin('PUT', '/demo/links', { links: { 'invoice-clubroom': moved } });
+      expect((await page()).links.map((l: { url: string }) => l.url)).toEqual([links['contract-clubroom'], moved]);
+    }
+    // A real project of the same name is left alone, and a project that is gone has no address.
+    expect((await boss.api('GET', `/api/projects/${real}`)).body).toEqual(before);
+    const admin = await suite(w, provider.get(), claims('admin', 'admin'));
+    await w.db.query("DELETE FROM projects WHERE demo AND name = 'Kerhohuoneen remontti'");
+    expect((await admin('PUT', '/demo/links', { links })).body.demo).toEqual({ present: true, items: expect.any(Number) as number });
+  });
+
+  it('refuses links of another shape', async () => {
+    const w = await ssoWorld(provider.get());
+    const admin = await suite(w, provider.get(), claims('admin', 'admin'), 'fi');
+    await admin('POST', '/demo');
+    const many = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`key-${i}`, 'https://a.example.com/']));
+    for (const body of [{}, [], { links: null }, { links: [] }, { links: { a: 1 } }, { links: { a: 'javascript:alert(1)' } }, { links: { a: '/projects/1' } }, { links: { a: `https://a.example.com/${'x'.repeat(2000)}` } }, { links: many(101) }]) {
+      expect(await admin('PUT', '/demo/links', body)).toMatchObject({ status: 400, body: { error: 'validation', message: 'Osa tiedoista ei kelpaa.' } });
+    }
+    expect((await admin('PUT', '/demo/links', { links: many(100) })).status).toBe(200);
+    expect((await w.db.query("SELECT 1 FROM projects WHERE customer_app IS NOT NULL OR source_app IS NOT NULL UNION ALL SELECT 1 FROM links")).rows).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, FileJson, FolderKanban, FolderPlus, Search } from 'lucide-react';
+import { Download, FileJson, FileUp, FolderKanban, FolderPlus, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { api, download, qs } from '../api/client.ts';
 import { STATUSES, type ProjectListItem } from '../api/types.ts';
@@ -61,6 +61,9 @@ export function ProjectsPage() {
                 <button type="button" className="button" aria-pressed={picked !== null} onClick={() => setPicked(picked ? null : new Set())}>
                   <FileJson size={18} aria-hidden="true" /> {t('projects.references')}
                 </button>
+                <Link to="/projects/import" className="button">
+                  <FileUp size={18} aria-hidden="true" /> {t('import.title')}
+                </Link>
                 <Link to="/projects/new" className="button button--primary">
                   <FolderPlus size={18} aria-hidden="true" /> {t('projects.add')}
                 </Link>

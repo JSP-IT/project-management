@@ -7,6 +7,7 @@ import { AuditPage } from './pages/AuditPage.tsx';
 import { LoginPage, SetupPage } from './pages/AuthPages.tsx';
 import { DeadlinesPage } from './pages/DeadlinesPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
+import { ImportActionsPage } from './pages/ImportActionsPage.tsx';
 import { ProjectEditPage } from './pages/ProjectEditPage.tsx';
 import { ProjectPage } from './pages/ProjectPage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
@@ -49,6 +50,7 @@ export function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/new" element={user.role === 'employee' ? <Navigate to="/projects" replace /> : <ProjectEditPage />} />
+        <Route path="/projects/import" element={user.role === 'employee' ? <Navigate to="/projects" replace /> : <ImportActionsPage />} />
         <Route path="/projects/:id" element={<ProjectPage />} />
         <Route path="/projects/:id/edit" element={<ProjectEditPage />} />
         <Route path="/deadlines" element={<DeadlinesPage />} />

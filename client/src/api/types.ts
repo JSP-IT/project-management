@@ -161,6 +161,8 @@ export interface Task {
   doneAt: string | null;
   version: number;
   sent: SentTask[];
+  /** The record of another app that the task was made from, such as the risk of a corrective action. */
+  source: { app: string; title: string; url: string | null } | null;
 }
 export interface Milestone {
   id: number;
@@ -225,6 +227,23 @@ export interface Project {
   tasks: Task[];
   notes: Note[];
   links: { id: number; title: string; url: string }[];
+}
+
+/** A corrective action of a file from Security Audit Toolkit. */
+export interface FileAction {
+  id: string;
+  title: string;
+  instructions: string;
+  dueOn: string | null;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  risk: string;
+  url: string | null;
+  /** Where it is a task already. The project is null when the person may not open it. */
+  imported: { project: { id: number; name: string } | null } | null;
+}
+export interface ActionFilePreview {
+  exportedAt: string;
+  actions: FileAction[];
 }
 
 /** How a question to another app of Business Suite went. */

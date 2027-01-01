@@ -36,7 +36,7 @@ const password = z.string().min(MIN_PASSWORD_LENGTH, 'too_short').max(200, 'too_
 const locale = z.enum(['fi', 'en']);
 const role = z.enum(ROLES);
 const id = z.int().positive().max(Number.MAX_SAFE_INTEGER);
-const date = z.iso.date('invalid_date').refine((d) => d >= '1900-01-01' && d <= '2200-12-31', 'invalid_date');
+export const date = z.iso.date('invalid_date').refine((d) => d >= '1900-01-01' && d <= '2200-12-31', 'invalid_date');
 
 export const idParams = z.strictObject({ id: z.string().regex(/^[1-9]\d{0,15}$/).transform(Number) });
 
@@ -138,6 +138,20 @@ export const createTaskBody = z.strictObject({ ...z.strictObject(taskFields).par
 export const updateTaskBody = z.strictObject({ ...z.strictObject(taskFields).partial().shape, version: z.int().positive() });
 /** The task goes before another one with the same parent, or to the end. */
 export const moveTaskBody = z.strictObject({ before: id.nullable() });
+
+/** The most corrective actions in one file. */
+export const MAX_IMPORT_TASKS = 200;
+/** The file is checked by parseActionFile, which tells what is wrong with it. */
+export const previewActionsBody = z.strictObject({ file: z.unknown() });
+/** The chosen actions by their ids in the file, as the person left them. Without a project they go to a new one. */
+export const importActionsBody = z
+  .strictObject({
+    file: z.unknown(),
+    projectId: id.nullable(),
+    name: line(200).default(''),
+    tasks: z.array(z.strictObject({ id: z.string().max(50), title: taskFields.title, description: taskFields.description, dueDate: taskFields.dueDate })).min(1).max(MAX_IMPORT_TASKS),
+  })
+  .refine((b) => b.projectId !== null || b.name !== '', { path: ['name'], message: 'required' });
 
 export const noteBody = z.strictObject({ text: text(10_000).pipe(z.string().min(1, 'required')) });
 export const linkBody = z.strictObject({ title: line(200, 1), url: httpUrl });
@@ -279,4 +293,5 @@ export type ProjectFilter = z.output<typeof projectQuery>;
 export type NewMember = z.output<typeof memberBody>;
 export type CreateTask = z.output<typeof createTaskBody>;
 export type UpdateTask = z.output<typeof updateTaskBody>;
+export type ImportActions = z.output<typeof importActionsBody>;
 export type ProjectDraft = z.output<typeof projectDraftBody>;

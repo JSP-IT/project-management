@@ -41,7 +41,7 @@ export const user = { userId: 3, email: 'sofia@example.com', name: 'Sofia Demola
 export const manager = { ...user, userId: 2, email: 'eero@example.com', name: 'Eero Malli', role: 'manager' } as const;
 export const admin = { ...user, userId: 1, email: 'aino@example.com', name: 'Aino Esimerkki', role: 'admin' } as const;
 
-const task = { parentId: null, description: '', status: 'todo', assigneeId: null, assigneeName: null, milestoneId: null, dueDate: null, estimatedHours: null, doneAt: null, version: 1, sent: [] };
+const task = { parentId: null, description: '', status: 'todo', assigneeId: null, assigneeName: null, milestoneId: null, dueDate: null, estimatedHours: null, doneAt: null, version: 1, sent: [], source: null };
 /** A project as its owner gets it. */
 export const managed = {
   id: 5,

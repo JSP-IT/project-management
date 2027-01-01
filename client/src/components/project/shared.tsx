@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ExternalLink, Trash2 } from 'lucide-react';
 import type { ConnectionState, Project, ProjectListItem, Status, TaskState } from '../../api/types.ts';
 import { TASK_STATES } from '../../api/types.ts';
 import { useI18n } from '../../i18n/index.tsx';
@@ -59,6 +59,18 @@ export function DueDate({ date, done = false }: { date: string; done?: boolean }
   const { t, formatDate } = useI18n();
   const late = !done && date < today();
   return <span className={late ? 'late' : ''}>{t(late ? 'tasks.dueLate' : 'tasks.due', { date: formatDate(date) })}</span>;
+}
+
+/** The record of another application. It opens in a new tab, and is only a text when it has no address. */
+export function SourceLink({ title, url }: { title: string; url: string | null }) {
+  const { t } = useI18n();
+  if (!url) return <span className="break">{title}</span>;
+  return (
+    <a className="break" href={url} target="_blank" rel="noopener noreferrer">
+      {title} <ExternalLink size={12} aria-hidden="true" />
+      <span className="visually-hidden"> {t('suiteBar.newTab')}</span>
+    </a>
+  );
 }
 
 export function StateSelect({ name, value, disabled = false, onChange }: { name: string; value: TaskState; disabled?: boolean; onChange: (state: TaskState) => void }) {

@@ -6,6 +6,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **A project from the corrective actions of a security review.** *Projects → Import corrective actions* opens the file
+  that Security Audit Toolkit saves. It shows the actions with their severity, risk and due date. The chosen and
+  corrected ones become tasks of a new planned project, or of an open project that the person manages, and each task
+  keeps the link to its risk. An action that is a task already is shown as such and not made again. Nothing is sent
+  back. See [the format](docs/corrective-actions.md).
+
+### Changed
+
+- The backup and the export of the suite also have the record that a task was made from. Older files can still be
+  restored, but version 0.2.0 does not take a file of this version.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

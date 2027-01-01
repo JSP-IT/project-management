@@ -30,6 +30,9 @@ How to start the database for the tests: [CONTRIBUTING.md](../CONTRIBUTING.md).
   for them and store no sums.
 - **Other apps** make only planned projects, through `POST /api/suite/project-drafts`, once for each idempotency key. Tasks
   go to other apps only when a person sends them. A task that is done there becomes done here once, and nothing else comes back.
+- **Files that a person brings**, such as the corrective actions of Security Audit Toolkit
+  ([format](../docs/corrective-actions.md)), are only shown until the person confirms, are checked on the server both
+  times, and make the same record only once.
 - **Other apps never get** the money of a project from someone who may not see it, and only what the person whose token it is
   may open.
 - **Nothing is deleted silently**: a project is archived first, and restoring a backup over projects needs a choice.

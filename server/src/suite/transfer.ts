@@ -116,6 +116,8 @@ const documentSchema = row({
         version,
         createdAt: time,
         updatedAt: time,
+        // Missing in the documents of older versions.
+        source: row({ app: appId, id: recordId, title: line(330, 1), url: url.nullable() }).nullable().default(null),
       }),
     ),
     sentTasks: z.array(
@@ -219,7 +221,8 @@ export function exportDocument(ctx: AppContext, viewer: SessionUser, action: 'su
     const tasks = await parts<WithIds<Row<'tasks'>, 'assignedBy' | 'doneBy'>>(
       `x.id, x.project_id AS "projectId", x.parent_id AS "parentId", x.milestone_id AS "milestoneId", x.assignee_id AS "assigneeId", x.position, x.title, x.description,
        x.status, x.due_date AS "dueDate", x.estimated_hours AS "estimatedHours", x.assigned_at AS "assignedAt", x.assigned_by AS "assignedBy", x.done_at AS "doneAt",
-       x.done_by AS "doneBy", x.version, x.created_at AS "createdAt", x.updated_at AS "updatedAt"`,
+       x.done_by AS "doneBy", x.version, x.created_at AS "createdAt", x.updated_at AS "updatedAt",
+       CASE WHEN x.source_app IS NOT NULL THEN json_build_object('app', x.source_app, 'id', x.source_ref, 'title', x.source_title, 'url', x.source_url) END AS source`,
       'tasks',
     );
     const sentTasks = await all<WithIds<Row<'sentTasks'>, 'sentBy'>>(
@@ -353,6 +356,7 @@ function rewriteUrls(data: Data, rewrites: { from: string; to: string }[]): void
     if (p.source) p.source.url = move(p.source.url);
   }
   for (const m of data.members) if (m.person) m.person.url = move(m.person.url);
+  for (const t of data.tasks) if (t.source?.url) t.source.url = move(t.source.url);
   for (const s of data.sentTasks) s.url = move(s.url);
   for (const l of data.links) l.url = move(l.url);
 }
@@ -447,12 +451,14 @@ export async function importDocument(
         'tasks',
         {
           ...part, parent_id: 'bigint', milestone_id: 'bigint', assignee_id: 'bigint', position: 'integer', title: 'text', description: 'text', status: 'text', due_date: 'date',
-          estimated_hours: 'numeric', assigned_at: 'timestamptz', assigned_by: 'bigint', done_at: 'timestamptz', done_by: 'bigint', version: 'integer', ...times,
+          estimated_hours: 'numeric', assigned_at: 'timestamptz', assigned_by: 'bigint', done_at: 'timestamptz', done_by: 'bigint', version: 'integer',
+          source_app: 'text', source_ref: 'text', source_title: 'text', source_url: 'text', ...times,
         },
         data.tasks.map((t) => ({
           id: t.id, project_id: t.projectId, parent_id: t.parentId, milestone_id: t.milestoneId, assignee_id: t.assigneeId, position: t.position, title: t.title,
           description: t.description, status: t.status, due_date: t.dueDate, estimated_hours: t.estimatedHours, assigned_at: t.assignedAt, assigned_by: userId(t.assignedBy),
-          done_at: t.doneAt, done_by: userId(t.doneBy), version: t.version, created_at: t.createdAt, updated_at: t.updatedAt,
+          done_at: t.doneAt, done_by: userId(t.doneBy), version: t.version,
+          source_app: t.source?.app ?? null, source_ref: t.source?.id ?? null, source_title: t.source?.title ?? null, source_url: t.source?.url ?? null, created_at: t.createdAt, updated_at: t.updatedAt,
         })),
       );
       await insert(

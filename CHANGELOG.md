@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
 ### Added
 
 - **A project from the corrective actions of a security review.** *Projects → Import corrective actions* opens the file
@@ -52,6 +54,7 @@ The first version.
 - Optional connections to the customers, people, hours, invoices and task lists of the other apps of Business Suite.
 - Isolated mode without any outbound connections.
 
-[Unreleased]: https://github.com/JSP-IT/project-management/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/project-management/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JSP-IT/project-management/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JSP-IT/project-management/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JSP-IT/project-management/releases/tag/v0.1.0

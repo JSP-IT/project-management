@@ -33,6 +33,9 @@ description and, if possible, steps to reproduce. Do not include real informatio
   settings.
 - **Files:** a text in a CSV file that a spreadsheet would run as a formula has an apostrophe in front. A file that is
   restored is at most 64 MB.
+- **Imported file:** the [file of corrective actions](docs/corrective-actions.md) is at most 1 MB. The server checks
+  every field and the person's rights both in the preview and in the import, and refuses the whole file if anything is
+  wrong. Its texts are shown only as text, and its addresses only when they are `http` or `https`.
 - **Browser:** a Content Security Policy without inline scripts or styles, no framing, no caching of data, and a request
   header that other sites cannot send.
 - **Logs:** no query strings, request bodies or stored values. Database errors are logged without their details, which

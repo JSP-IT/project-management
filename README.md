@@ -28,6 +28,8 @@ By JSP-IT Solutions.
 - **Actual hours** next to the planned ones, from Timesheet when it is connected.
 - **Budget and costs** without VAT. Only the owner and administrators see them.
 - **Notes, links** and the **activity** of a project: who did what and when.
+- **Corrective actions of a security review** become a project from a [file](docs/corrective-actions.md) that Security
+  Audit Toolkit saves. You see the actions first, then choose and correct them.
 - **Search and filters** by status, kind, own projects and what is late.
 - **Archive:** an archived project can be read and restored. Nothing is deleted without a separate choice.
 - **CSV files** of the projects and of a project's tasks, a **printable** project page, and a reference file for apps that
@@ -197,6 +199,7 @@ the page, and the work goes on without it.
 | Invoicing | Invoices of a project, to this app | How much has been invoiced and is unpaid | `SUITE_PROJECT_INVOICES_URL` |
 | Business Checklists, Employee Onboarding | Tasks, from this app | The tasks that a person chooses to send, with the due date and the assignee's email. When one is done there, it becomes done here. | `SUITE_TASK_URLS` |
 | Mileage Tracker | A file, from this app | Names and codes of the chosen projects, and their customers that came from another app | None. The file is moved by hand. |
+| Security Audit Toolkit, which is not a part of Business Suite | A file, to this app | The open corrective actions of a security review: title, instructions, due date, severity, and the risk with its link. The chosen ones become tasks of a planned project, or of an open one. Nothing goes back. | None. [The file](docs/corrective-actions.md) is moved by hand. |
 
 - **Sign-in and roles**: every question has the person's own access token, so nobody sees more here than in the other app, or
   the other way round. See [Who sees what](#who-sees-what).
@@ -206,6 +209,8 @@ the page, and the work goes on without it.
   When someone who manages a project opens it, the customer is compared with the record it was copied from. If the details
   are different, the page shows both, and a button takes the current ones. A detail that is empty in the other app is not a
   difference and stays as it is here. Archived projects are not compared.
+- **A corrective action** becomes a task once, also from a newer file. Small corrections suit Business Checklists, which
+  reads the same file, and larger work suits a project.
 - **A sent task** goes once to each app. When someone opens it here again after it was done there, it stays open.
 
 `SUITE_DIRECTORY_URL` and `SUITE_TASK_URLS` take several addresses separated by commas; the others take one.
@@ -341,6 +346,8 @@ password until an administrator sets one.
   in front. They never have money.
 - **Printing:** the project page prints as a report without its buttons. Choose the list or the board first.
 - **Reference file:** the names and codes of the projects that you choose, as JSON, for an app that has no server to ask.
+- **Corrective actions:** the [file of Security Audit Toolkit](docs/corrective-actions.md) is read here. An
+  [example](docs/examples/security-audit-toolkit-corrective-actions.json) is there to try.
 
 ## Privacy
 

@@ -33,6 +33,7 @@ async function organisation() {
   await make(boss, `/api/projects/${id}/links`, { title: 'Quote', url: 'https://old.example/quotes/1' });
   await make(boss, `/api/projects/${id}/costs`, { date: '2026-12-20', description: 'Refund', amount: -12.3 });
   await w.db.query("INSERT INTO sent_tasks (task_id, app, remote_id, url, status, sent_by, sent_at) VALUES ($1, 'business-checklists', 'checklist-1', 'https://other.example/1', 'open', $2, $3)", [task, boss.userId, w.clock.now]);
+  await w.db.query("UPDATE tasks SET source_app = 'security-audit-toolkit', source_ref = 'action:1', source_title = 'R-1 Risk', source_url = 'https://old.example/risks/1' WHERE id = $1", [task]);
   await make(gone, `/api/projects/${id}/notes`, { text: 'x' }).catch(() => undefined);
   await make(admin, '/api/users', { name: 'Brief', email: 'brief@example.com', password: 'a long enough one', role: 'employee' });
   await admin.api('PATCH', `/api/users/${gone.userId}`, { disabled: true });
@@ -116,6 +117,7 @@ describe('moving to another installation', () => {
     expect(data.projects.find((p) => p.source)!.source!.url).toBe('https://quotes.example/42');
     expect(data.members.map((m) => m.person?.url)).toEqual([undefined, 'https://new.example/employees/3']);
     expect(data.links[0]!.url).toBe('https://quotes.example/1');
+    expect(data.tasks.map((t) => t.source?.url)).toEqual(['https://new.example/risks/1', undefined]);
     expect(data.sentTasks[0]!.url).toBe('https://other.example/1');
   });
 

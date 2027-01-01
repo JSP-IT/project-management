@@ -18,6 +18,7 @@ import { access, CSRF_HEADER, CSRF_VALUE, enforceAccess, isForSuite, parseCookie
 import { outboundFetch } from './outbound.ts';
 import { registerAdminRoutes } from './routes/admin.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
+import { registerCorrectiveActionRoutes } from './routes/corrective-actions.ts';
 import { registerDataRoutes } from './routes/exports.ts';
 import { registerConnectionRoutes } from './routes/connections.ts';
 import { registerProjectRoutes } from './routes/projects.ts';
@@ -165,6 +166,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   registerAuthRoutes(app, ctx);
   registerProjectRoutes(app, ctx);
+  registerCorrectiveActionRoutes(app, ctx);
   registerConnectionRoutes(app, ctx);
   registerAdminRoutes(app, ctx);
   registerDataRoutes(app, ctx);

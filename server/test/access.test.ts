@@ -41,6 +41,8 @@ const EXPECTED: Record<string, Access> = {
   'DELETE /api/links/:id': 'manager',
   'POST /api/projects/:id/costs': 'manager',
   'DELETE /api/costs/:id': 'manager',
+  'POST /api/corrective-actions/preview': 'manager',
+  'POST /api/corrective-actions/import': 'manager',
   'GET /api/accounts': 'manager',
   'GET /api/lookup/customers': 'manager',
   'GET /api/lookup/people': 'manager',

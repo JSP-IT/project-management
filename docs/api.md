@@ -217,6 +217,7 @@ settings page is the same document.
 | `data.settings` | `organizationName` |
 | `data.projects` | With `owner` (a `ref`), `customer` and `source`, also archived projects |
 | `data.members`, `data.milestones`, `data.tasks`, `data.notes`, `data.links`, `data.costs` | With `projectId`; people are a `ref` |
+| `data.tasks[].source` | The corrective action that the task was [made from](corrective-actions.md): `app`, `id`, `title` and `url`, or `null`. Missing in the documents of older versions. |
 | `data.sentTasks` | The tasks that were sent to other apps |
 | `data.draftRequests` | The keys of the planned projects that other apps have made |
 | `data.audit` | The audit log, except the exports, imports and example data of this installation |
@@ -232,7 +233,7 @@ without projects. Example data does not count and is removed. Nothing is written
   sign-in.
 - Records keep their ids. Accounts do not, and the audit log is changed to match. An id that only the audit log still
   has is not given to a new record.
-- `urlRewrites` change the beginning of the stored addresses of customers, sources, members, links and sent tasks.
+- `urlRewrites` change the beginning of the stored addresses of customers, sources of projects and tasks, members, links and sent tasks.
 
 | Status | `error` | When |
 | --- | --- | --- |
@@ -273,3 +274,23 @@ someone who manages the project opens it, at most once a minute.
 ```
 
 A customer that was typed here has no id, so its project has `customer` `null`.
+
+## File of corrective actions
+
+*Projects → Import corrective actions* reads `business-suite/corrective-actions`, version 1, from Security Audit
+Toolkit. The file is described in [corrective-actions.md](corrective-actions.md). Only the pages use its routes, with
+the session of a project manager or an administrator:
+
+| Route | Body and answer |
+| --- | --- |
+| `POST /api/corrective-actions/preview` | `{ file }`, at most 1 MB. Answers `exportedAt` and `actions`, each with its fields and `imported`: `null`, or `{ "project": { "id", "name" } }`, where `project` is `null` when the person may not open it. Changes nothing. |
+| `POST /api/corrective-actions/import` | `{ file, projectId, name, tasks }`, at most 6 MB. `projectId` is an open project, or `null` for a new one with the `name`. `tasks` has the `id`, `title`, `description` and `dueDate` of each chosen action. Answers 201 with the `id` of the project. |
+
+| Status | `error` | When |
+| --- | --- | --- |
+| 400 | `not_action_file`, `newer_action_file` | Another kind of file, or a newer version |
+| 400 | `invalid_action_file` | `issues` tells what is wrong and in which action |
+| 400 | `validation` | A chosen action is not in the file, or an edited text is not valid |
+| 409 | `already_imported` | One of the chosen actions is a task already. Nothing was made. |
+| 409 | `archived`, `too_many` | The project is archived, or has no room for the tasks |
+| 413 | `too_large` | The body is too large |

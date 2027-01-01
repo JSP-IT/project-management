@@ -1,0 +1,35 @@
+{
+  "format": "business-suite/corrective-actions",
+  "version": 1,
+  "source": "security-audit-toolkit",
+  "exportedAt": "2027-01-01T10:00:00Z",
+  "actions": [
+    {
+      "id": "5b0e7c34-1f8a-4d29-b6c3-9e2d41a7f058",
+      "title": "Move the backups to a second location",
+      "instructions": "Choose the location and agree on the cost.\nCopy the backups there every night, then repeat the restore test.",
+      "dueOn": "2027-03-15",
+      "severity": "critical",
+      "risk": { "number": 12, "title": "The backups are in the same room as the server" },
+      "url": "https://audit.example.com/o/1/risks/12"
+    },
+    {
+      "id": "c29f6a81-73de-4b05-8a14-0d5e8b3c7f62",
+      "title": "Divide the office network into parts",
+      "instructions": "Guests, printers and workstations each get a network of their own.",
+      "dueOn": "2027-04-30",
+      "severity": "high",
+      "risk": { "number": 14, "title": "Every device is in the same network" },
+      "url": "https://audit.example.com/o/1/risks/14"
+    },
+    {
+      "id": "e48b6d13-90a4-4c27-8f3e-5a1d7b2c0f64",
+      "title": "Write down who may open the server room",
+      "instructions": "",
+      "dueOn": null,
+      "severity": "low",
+      "risk": { "number": 15, "title": "Keys to the server room are not listed" },
+      "url": null
+    }
+  ]
+}

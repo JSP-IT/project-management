@@ -105,13 +105,47 @@ test('the pages fit a phone in both languages', async ({ page }) => {
     await page.goto('/settings');
     await page.getByRole('main').getByRole('button', { name: language }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', language === 'English' ? 'en' : 'fi');
-    for (const path of ['/', '/projects?status=all', '/projects/1', '/projects/1?view=board', '/projects/1/edit', '/deadlines', '/users', '/audit', '/settings']) {
+    for (const path of ['/', '/projects?status=all', '/projects/1', '/projects/1?view=board', '/projects/1/edit', '/projects/import', '/deadlines', '/users', '/audit', '/settings']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForLoadState('networkidle');
       expect([path, await page.evaluate(() => document.documentElement.scrollWidth)]).toEqual([path, 360]);
     }
   }
+  await page.getByRole('main').getByRole('button', { name: 'English' }).click();
+});
+
+test('corrective actions of a security review become a project only once', async ({ page }) => {
+  const file = 'docs/examples/security-audit-toolkit-corrective-actions.json';
+  await signIn(page, 'eero', '/projects');
+  await page.getByRole('link', { name: 'Import corrective actions' }).click();
+  await page.getByLabel('File of corrective actions').setInputFiles(file);
+  await expect(page.getByText(/^3 actions in the file/)).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Write down who may open the server room' }).uncheck();
+  await page.getByLabel('Title of task 2').fill('Divide the network');
+  await expect(page.getByText('2 tasks in the new project “Corrective actions of a security review”.')).toBeVisible();
+  // Also with texts in every field the page fits a phone.
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Corrective actions of a security review' })).toBeVisible();
+  await expect(page.getByText('0 of 2 tasks done')).toBeVisible();
+  await expect(page.getByText('Divide the network', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Security Audit Toolkit: R-12 The backups/ })).toHaveAttribute('href', 'https://audit.example.com/o/1/risks/12');
+
+  // The same file again, in Finnish: only the action that was left out is new, and it goes to the same project.
+  await page.goto('/settings');
+  await page.getByRole('main').getByRole('button', { name: 'Suomi' }).click();
+  await page.goto('/projects/import');
+  await page.getByLabel('Korjaavien toimenpiteiden tiedosto').setInputFiles(file);
+  await expect(card(page, 'Jo tehtävinä').getByRole('link', { name: 'Corrective actions of a security review' })).toHaveCount(2);
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  const option = page.getByRole('option', { name: /Corrective actions of a security review$/ });
+  await page.getByLabel('Projekti', { exact: true }).selectOption((await option.getAttribute('value'))!);
+  await page.getByRole('button', { name: 'Lisää projektiin' }).click();
+  await expect(page.getByText('0/3 tehtävää valmiina')).toBeVisible();
+  await page.goto('/settings');
   await page.getByRole('main').getByRole('button', { name: 'English' }).click();
 });
 

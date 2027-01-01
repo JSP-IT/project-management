@@ -82,10 +82,10 @@ export const like = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 /** An error at a field of a form. */
 export const invalidField = (path: string, message: string) => new ZodError([{ code: 'custom', path: [path], message, input: undefined }]);
 
-/** The number of parts in a project stays reasonable. */
-export async function checkRoom(tx: Queryable, table: keyof typeof MAX_PARTS, projectId: number): Promise<void> {
+/** The number of parts in a project stays reasonable, also after `adding` more. */
+export async function checkRoom(tx: Queryable, table: keyof typeof MAX_PARTS, projectId: number, adding = 1): Promise<void> {
   const { rows } = await tx.query<{ n: number }>(`SELECT count(*) AS n FROM ${table} WHERE project_id = $1`, [projectId]);
-  if (rows[0]!.n >= MAX_PARTS[table]) throw conflict('The project has too many of these', 'too_many');
+  if (rows[0]!.n + adding > MAX_PARTS[table]) throw conflict('The project has too many of these', 'too_many');
 }
 
 export interface ProjectListItem {
@@ -186,7 +186,8 @@ export class ProjectService {
       all(`SELECT id, name, due_date AS "dueDate", done_at AS "doneAt" FROM milestones WHERE project_id = $1 ORDER BY due_date, id`),
       all<{ id: number; assigneeId: number | null }>(
         `SELECT t.id, t.parent_id AS "parentId", t.title, t.description, t.status, t.assignee_id AS "assigneeId", COALESCE(u.name, m.name) AS "assigneeName",
-                t.milestone_id AS "milestoneId", t.due_date AS "dueDate", t.estimated_hours AS "estimatedHours", t.done_at AS "doneAt", t.version
+                t.milestone_id AS "milestoneId", t.due_date AS "dueDate", t.estimated_hours AS "estimatedHours", t.done_at AS "doneAt", t.version,
+                CASE WHEN t.source_app IS NOT NULL THEN json_build_object('app', t.source_app, 'title', t.source_title, 'url', t.source_url) END AS source
            FROM tasks t LEFT JOIN members m ON m.id = t.assignee_id LEFT JOIN users u ON u.id = m.user_id
           WHERE t.project_id = $1 ORDER BY t.position, t.id`,
       ),
@@ -218,25 +219,28 @@ export class ProjectService {
   }
 
   async create(viewer: Viewer, body: CreateProject): Promise<number> {
+    return this.write((tx) => this.insert(tx, viewer, body));
+  }
+
+  /** Makes a project as a part of a larger change. `from` is the app that it came from, for the audit log. */
+  async insert(tx: Queryable, viewer: Viewer, body: CreateProject, from = ''): Promise<number> {
     const now = this.ctx.now();
-    return this.write(async (tx) => {
-      const ownerId = body.ownerId === undefined ? viewer.userId : body.ownerId;
-      await this.checkOwner(tx, ownerId);
-      checkDates(body.startDate, body.endDate);
-      const given = { ...body, ownerId, code: body.code || (await this.nextCode(tx)) };
-      const fields = FIELDS.filter((f) => given[f] !== undefined);
-      const columns = [...fields.map((f) => COLUMN[f]), ...CUSTOMER_COLUMNS, 'created_at', 'updated_at'];
-      const values = [...fields.map((f) => given[f]), ...customerValues(body.customer ?? null), now, now];
-      const { rows } = await tx.query<{ id: number }>(
-        `INSERT INTO projects (${columns.join(', ')}) VALUES (${values.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`,
-        values,
-      );
-      const id = rows[0]!.id;
-      // Someone who gives the project to another person goes on seeing it.
-      if (ownerId !== viewer.userId && viewer.role !== 'admin') await this.keepAsMember(tx, id, viewer.userId, viewer.userId);
-      await audit(tx, now, { actorId: viewer.userId, action: 'project.create', entity: 'project', entityId: id });
-      return id;
-    });
+    const ownerId = body.ownerId === undefined ? viewer.userId : body.ownerId;
+    await this.checkOwner(tx, ownerId);
+    checkDates(body.startDate, body.endDate);
+    const given = { ...body, ownerId, code: body.code || (await this.nextCode(tx)) };
+    const fields = FIELDS.filter((f) => given[f] !== undefined);
+    const columns = [...fields.map((f) => COLUMN[f]), ...CUSTOMER_COLUMNS, 'created_at', 'updated_at'];
+    const values = [...fields.map((f) => given[f]), ...customerValues(body.customer ?? null), now, now];
+    const { rows } = await tx.query<{ id: number }>(
+      `INSERT INTO projects (${columns.join(', ')}) VALUES (${values.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`,
+      values,
+    );
+    const id = rows[0]!.id;
+    // Someone who gives the project to another person goes on seeing it.
+    if (ownerId !== viewer.userId && viewer.role !== 'admin') await this.keepAsMember(tx, id, viewer.userId, viewer.userId);
+    await audit(tx, now, { actorId: viewer.userId, action: 'project.create', entity: 'project', entityId: id, detail: from });
+    return id;
   }
 
   async update(viewer: Viewer, id: number, body: UpdateProject): Promise<void> {
@@ -479,6 +483,8 @@ export class ProjectService {
         case 'members_user_unique':
         case 'members_email_unique':
           throw conflict('The person is in the project already', 'member_exists');
+        case 'tasks_source_unique':
+          throw conflict('Some of these are tasks already', 'already_imported');
         default:
           throw err;
       }

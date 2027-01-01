@@ -50,7 +50,7 @@ describe('translations', () => {
 
   it('have no message that nothing uses', () => {
     const client = read('../src');
-    const dynamic = /^(action|connection|field|issue|error|role|theme|status|taskState|deadlines|projects\.(status|kind)|hours\.scope|send\.status)\.|^projects\.(mine|late)$|^common\.hours$/;
+    const dynamic = /^(action|connection|field|issue|error|role|theme|status|taskState|deadlines|projects\.(status|kind)|hours\.scope|send\.status|import\.(severity|problem))\.|^projects\.(mine|late)$|^common\.hours$/;
     const unused = Object.keys(en).filter((k) => !dynamic.test(k) && !client.includes(`'${k.replace(/\.one$/, '')}'`));
     expect(unused).toEqual([]);
   });

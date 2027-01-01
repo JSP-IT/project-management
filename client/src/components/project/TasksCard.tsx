@@ -8,7 +8,7 @@ import { useAuth } from '../../auth.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { Card, ErrorNotice, Notice } from '../ui.tsx';
 import { SendDialog } from './SendDialog.tsx';
-import { DueDate, StateSelect, useChange, type PartProps } from './shared.tsx';
+import { DueDate, SourceLink, StateSelect, useChange, type PartProps } from './shared.tsx';
 import { TaskDialog } from './TaskDialog.tsx';
 
 type Open = { task: Task } | { parent: Task | null } | 'send' | null;
@@ -111,6 +111,11 @@ function TaskMeta({ task, milestoneName, short = false }: { task: Task; mileston
         {!short && milestone && <span>{milestone}</span>}
         {task.estimatedHours !== null && <span>{formatHours(task.estimatedHours)}</span>}
       </span>
+      {task.source && (
+        <span className="task__meta">
+          <SourceLink title={`${appName(task.source.app, locale)}: ${task.source.title}`} url={task.source.url} />
+        </span>
+      )}
       {task.sent.map((s) => (
         <a key={s.app} className="task__sent" href={s.url}>
           {t(`send.status.${s.status}`, { name: appName(s.app, locale) })} <ExternalLink size={12} aria-hidden="true" />

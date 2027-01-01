@@ -17,7 +17,7 @@ const PICTURES = [
   ['board', 'eero', '/projects/1?view=board', { viewport: { width: 1200, height: 1160 } }],
   ['projects', 'aino', '/projects?status=all'],
   ['deadlines', 'eero', '/deadlines', { viewport: { width: 1200, height: 860 } }],
-  ['import-actions', 'eero', '/projects/import', { viewport: { width: 1200, height: 1500 } }],
+  ['import-actions', 'eero', '/projects/import', { viewport: { width: 1200, height: 1860 } }],
   ['settings', 'aino', '/settings', { viewport: { width: 1200, height: 1000 } }],
   ['home-dark', 'eero', '/', { colorScheme: 'dark', viewport: { width: 1200, height: 900 } }],
   ['phone-home', 'helmi', '/', { viewport: { width: 390, height: 800 } }],

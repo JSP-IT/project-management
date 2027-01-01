@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- A project tells its owner and administrators when the details of its customer have changed in the app that they were copied from,
+  such as Customer Management. It shows the earlier and the current details, and takes the current ones only when the person chooses it. When
+  the details cannot be compared, the page says so and works as before.
+
+### Changed
+
+- The answer to a planned project that another app makes also has the project's `code`.
+
 ## [0.1.0] - 2027-01-01
 
 The first version.

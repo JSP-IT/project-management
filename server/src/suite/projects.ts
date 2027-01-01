@@ -28,6 +28,7 @@ interface SuiteProject {
 }
 interface Draft {
   id: string;
+  code: string;
   title: string;
   status: string;
   url: string;
@@ -130,12 +131,13 @@ export class SuiteProjects {
       const customer = body.customer ?? null;
       // A reference is of use only with both of its parts.
       const known = customer?.app && customer.id ? { app: customer.app, id: customer.id } : null;
+      const code = await this.projects.nextCode(tx);
       const { rows } = await tx.query<{ id: number }>(
         `INSERT INTO projects (code, name, status, owner_id, start_date, end_date, billable, budget, currency, customer_name, customer_business_id, customer_contact,
                                customer_email, customer_phone, customer_address, customer_app, customer_ref, source_app, source_ref, source_title, source_url, created_at, updated_at)
          VALUES ($1, $2, 'planned', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21) RETURNING id`,
         [
-          await this.projects.nextCode(tx),
+          code,
           body.name,
           viewer.userId,
           body.startDate ?? null,
@@ -165,12 +167,12 @@ export class SuiteProjects {
       if (body.notes) await tx.query('INSERT INTO notes (project_id, author_id, text, created_at) VALUES ($1, $2, $3, $4)', [id, viewer.userId, body.notes, now]);
       if (key !== undefined) await tx.query('INSERT INTO draft_requests (user_id, key, fingerprint, project_id, created_at) VALUES ($1, $2, $3, $4, $5)', [viewer.userId, key, fingerprint, id, now]);
       await audit(tx, now, { actorId: viewer.userId, action: 'project.create', entity: 'project', entityId: id, detail: source.app });
-      return { draft: this.draft({ id, name: body.name, status: 'planned', archivedAt: null }), replayed: false };
+      return { draft: this.draft({ id, code, name: body.name, status: 'planned', archivedAt: null }), replayed: false };
     });
   }
 
-  private draft(p: Pick<ProjectRecord, 'id' | 'name' | 'status' | 'archivedAt'>): Draft {
-    return { id: `project:${p.id}`, title: p.name, status: statusOf(p), url: this.url(p.id) };
+  private draft(p: Pick<ProjectRecord, 'id' | 'code' | 'name' | 'status' | 'archivedAt'>): Draft {
+    return { id: `project:${p.id}`, code: p.code, title: p.name, status: statusOf(p), url: this.url(p.id) };
   }
 
   private async visible(tx: Queryable, viewer: Viewer, id: number): Promise<ProjectRecord | null> {

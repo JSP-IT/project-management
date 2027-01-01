@@ -1336,6 +1336,38 @@ input::file-selector-button {
 .overview__text {
   margin: 16px 0 0;
 }
+.customer-now > :first-child:not(:empty) {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.customer-now p {
+  margin: 0 0 8px;
+}
+.changes {
+  margin: 0 0 12px;
+}
+.changes > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 2fr);
+  gap: 4px 20px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.changes dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.changes dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .changes > div {
+    grid-template-columns: 1fr;
+  }
+}
 .facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

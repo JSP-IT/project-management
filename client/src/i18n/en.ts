@@ -304,6 +304,17 @@ export const en = {
   'project.lateCount': '{count} late',
   'project.billable': 'Billable',
 
+  'customerNow.changed': 'The details of the customer have changed in {name}.',
+  'customerNow.merged': 'The customer has been merged into another one in {name}: {customer}.',
+  'customerNow.before': 'In this project',
+  'customerNow.now': 'In {name}',
+  'customerNow.hint': 'The project keeps its own copy until you take the current details.',
+  'customerNow.take': 'Take the current details',
+  'customerNow.taken': 'The project now has the current details.',
+  'customerNow.failed': 'The details of the customer could not be compared with {name}.',
+  'customerNow.notConnected': '{name} is not connected to this app.',
+  'customerNow.gone': '{name} does not have the customer any more, or you may not see it there. The details here stay as they are.',
+
   'form.new': 'New project',
   'form.edit': 'Edit: {name}',
   'form.basic': 'Project',

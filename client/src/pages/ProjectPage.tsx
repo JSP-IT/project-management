@@ -78,7 +78,7 @@ export function ProjectPage() {
       {project.archived && <Notice kind="warning">{t('project.archivedNotice')}</Notice>}
       <ErrorNotice error={error ?? loadError} />
       <div className="settings-grid" key={project.id}>
-        <OverviewCard project={project} />
+        <OverviewCard project={project} reload={reload} />
         <TasksCard project={project} reload={reload} />
         <div>
           <MilestonesCard project={project} reload={reload} />

@@ -208,7 +208,7 @@ describe('a project from another app', () => {
     expect([first.status, second.status].sort()).toEqual([200, 201]);
     const [made, again] = first.status === 201 ? [first, second] : [second, first];
     const id = Number(made.body.draft.id.split(':')[1]);
-    expect(made.body).toEqual({ contract: 1, app: 'project-management', draft: { id: `project:${id}`, title: DRAFT.name, status: 'planned', url: `${PUBLIC_URL}/projects/${id}` } });
+    expect(made.body).toEqual({ contract: 1, app: 'project-management', draft: { id: `project:${id}`, code: 'P-2026-001', title: DRAFT.name, status: 'planned', url: `${PUBLIC_URL}/projects/${id}` } });
     expect(again).toMatchObject({ body: made.body, headers: { 'idempotent-replayed': 'true' } });
     expect(await count()).toBe(1);
 

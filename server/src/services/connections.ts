@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import type { Lang } from '../auth/sso-messages.ts';
 import type { Config } from '../config.ts';
-import { appName, nameOfAddress } from '../suite/apps.ts';
+import { appName, appOfAddress, nameOfAddress } from '../suite/apps.ts';
 import type { CallState, Logger, SuiteCalls } from '../suite/calls.ts';
 import { isHttpUrl } from '../urls.ts';
 
@@ -44,6 +44,13 @@ const customer = z.object({
   url,
 });
 const person = z.object({ id: z.string().regex(ID), name: line(200).pipe(z.string().min(1)), email: detail(254), team: detail(120), url });
+/** The answer to `ids`. The record that is left of a merge tells the ids of the earlier ones. */
+const customerRecord = customer.extend({
+  mergedFrom: z
+    .array(z.unknown())
+    .transform((ids) => ids.filter((id): id is string => typeof id === 'string' && ID.test(id)))
+    .catch([]),
+});
 export type FoundCustomer = z.output<typeof customer>;
 export type FoundPerson = z.output<typeof person>;
 
@@ -53,6 +60,15 @@ export interface Source<T> {
   name: string;
   state: State;
   items: T[];
+}
+
+/** The current details of the record that a customer was copied from. */
+export interface CustomerNow {
+  /** `not_connected`: the app of the record is not one of the directories of the setting. */
+  state: State | 'not_connected';
+  name: string;
+  /** Null when the app does not have the record any more, or the person may not see it. Its id is another one after a merge. */
+  record: FoundCustomer | null;
 }
 
 const minutes = z.int().nonnegative().max(1e9);
@@ -96,6 +112,29 @@ export class Connections {
     return Promise.all(this.apps.directory.map((address) => this.search(caller, address, nameOfAddress(address, caller.lang), 'directory', q, customer)));
   }
 
+  /** Asks the app that a customer was copied from for the same record by its id. Only the answer of that app counts. */
+  async customerNow(caller: Caller, { app, id }: { app: string; id: string }): Promise<CustomerNow> {
+    const none = { name: appName(app, caller.lang), record: null };
+    // An address that is known to be another app is not asked.
+    const addresses = this.apps.directory.filter((address) => [null, app].includes(appOfAddress(address)));
+    const query = new URLSearchParams({ ids: id }).toString();
+    const sources = await Promise.all(
+      addresses.map(async (address) => ({ known: appOfAddress(address) === app, ...(await this.list(caller, address, nameOfAddress(address, caller.lang), `directory?${query}`, customerRecord)) })),
+    );
+    const answered = sources.find((s) => s.app === app);
+    if (!answered) {
+      const failed = sources.filter((s) => s.state !== 'ok').sort((a, b) => Number(b.known) - Number(a.known))[0];
+      return { ...none, state: failed?.state ?? 'not_connected' };
+    }
+    // An older version does not know `ids` and answers with its first customers.
+    const { name } = answered;
+    if (answered.items.some((c) => c.id !== id && !c.mergedFrom.includes(id))) return { ...none, name, state: 'unsupported' };
+    const found = answered.items.find((c) => c.id === id) ?? answered.items[0];
+    if (!found) return { ...none, name, state: 'ok' };
+    const { mergedFrom: _merged, ...record } = found;
+    return { state: 'ok', name, record };
+  }
+
   async people(caller: Caller, q: string): Promise<Source<FoundPerson>[]> {
     return this.apps.people ? [await this.search(caller, this.apps.people, appName('staff-manager', caller.lang), 'people', q, person)] : [];
   }
@@ -127,13 +166,18 @@ export class Connections {
   }
 
   private async search<T>(caller: Caller, address: string, expected: string, endpoint: string, q: string, schema: z.ZodType<T>): Promise<Source<T>> {
+    const found = await this.list(caller, address, expected, `${endpoint}?${new URLSearchParams({ q, limit: String(LIMIT) }).toString()}`, schema);
+    return { ...found, items: found.items.slice(0, LIMIT) };
+  }
+
+  private async list<T>(caller: Caller, address: string, expected: string, path: string, schema: z.ZodType<T>): Promise<Source<T>> {
     const none = { app: null, name: expected, items: [] };
-    const res = await this.ask(caller, address, `${endpoint}?${new URLSearchParams({ q, limit: String(LIMIT) }).toString()}`);
+    const res = await this.ask(caller, address, path);
     if (res.state !== 'ok') return { ...none, state: res.state };
     const parsed = answer().safeParse(res.body);
     if (!parsed.success) return this.badAnswer(caller, address, none);
     const { app, name, items } = parsed.data;
-    return { app, name: appName(app, caller.lang, name), state: 'ok', items: fitting(schema, items).slice(0, LIMIT) };
+    return { app, name: appName(app, caller.lang, name), state: 'ok', items: fitting(schema, items) };
   }
 
   private async ask({ accessToken, lang, log }: Caller, address: string, path: string): Promise<{ state: State; body?: unknown }> {

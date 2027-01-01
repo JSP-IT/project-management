@@ -47,8 +47,8 @@ By JSP-IT Solutions.
 | **Deadlines** | **Settings** |
 | ![A project manager's home page in the dark theme](docs/screenshots/home-dark.png) | <img src="docs/screenshots/phone-project.png" alt="Tasks of a project on a phone" width="300"> |
 | **Dark theme** | **Phone** |
-| ![A project tells which details of its customer have changed, with a button to take them](docs/screenshots/customer-changed.png) | |
-| **The customer's details have changed** in Customer Management | |
+| ![A project tells which details of its customer have changed, with a button to take them](docs/screenshots/customer-changed.png) | ![Corrective actions of a file, to be chosen and corrected before they become tasks](docs/screenshots/import-actions.png) |
+| **The customer's details have changed** in Customer Management | **Corrective actions** of a security review become a project |
 
 <details>
 <summary>Kuvat suomeksi (in Finnish)</summary>
@@ -61,8 +61,8 @@ By JSP-IT Solutions.
 | **Projektit** | **Määräajat** |
 | ![Asetukset ja varmuuskopio](docs/screenshots/fi/settings.png) | ![Projektipäällikön etusivu tummalla teemalla](docs/screenshots/fi/home-dark.png) |
 | **Asetukset** | **Tumma teema** |
-| ![Projekti kertoo, mitkä asiakkaan tiedot ovat muuttuneet, ja painikkeella ne voi ottaa käyttöön](docs/screenshots/fi/customer-changed.png) | |
-| **Asiakkaan tiedot ovat muuttuneet** Asiakkuudenhallinnassa | |
+| ![Projekti kertoo, mitkä asiakkaan tiedot ovat muuttuneet, ja painikkeella ne voi ottaa käyttöön](docs/screenshots/fi/customer-changed.png) | ![Tiedoston korjaavat toimenpiteet, jotka valitaan ja korjataan ennen kuin niistä tulee tehtäviä](docs/screenshots/fi/import-actions.png) |
+| **Asiakkaan tiedot ovat muuttuneet** Asiakkuudenhallinnassa | **Korjaavat toimenpiteet** tietoturvakatselmuksesta projektiksi |
 
 <img src="docs/screenshots/fi/phone-home.png" alt="Etusivu puhelimella" width="300"> <img src="docs/screenshots/fi/phone-project.png" alt="Projektin tehtävät puhelimella" width="300">
 

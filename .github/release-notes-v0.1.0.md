@@ -15,7 +15,7 @@ First release of Project Management, a self-hosted application for the projects 
 - There are no Gantt charts, dependencies between tasks, recurring tasks or attached files in this version.
 - The amounts are without VAT, and the application does not calculate taxes.
 - With Keycloak, the client roles must be added to the ID token. The [README](https://github.com/JSP-IT/project-management/blob/v0.1.0/README.md#single-sign-on) tells how.
-- Some connections need a coming version of the other app. An app that does not offer something yet is named on the page.
+- Business Suite installs the application from version 0.20.0 on. The connections need the versions of the other apps that are in that suite. An app that does not offer something is named on the page.
 
 ## Getting started
 

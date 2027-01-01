@@ -239,6 +239,12 @@ export interface FoundCustomer extends CustomerDetails {
   id: string;
   url: string;
 }
+/** The record that the customer of a project was copied from, as it is now. Null when it is not there. */
+export interface CustomerNow {
+  state: ConnectionState | 'not_connected';
+  name: string;
+  record: FoundCustomer | null;
+}
 export interface FoundPerson {
   id: string;
   name: string;

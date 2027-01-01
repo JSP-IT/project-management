@@ -184,7 +184,7 @@ the page, and the work goes on without it.
 | Business Suite | Example data, export and import, both ways | The organisation's records as one file, for administrators | Single sign-on |
 | Business Suite | Bell, messages and language | What the dashboard shows in every app | `SUITE_URL` |
 | Business Calendar, Meeting Minutes | Agenda, from this app | Due dates of tasks and milestones, and ends of projects, that the person may see | This app's address in `SUITE_AGENDA_URLS` of the other app |
-| Customer Management, Quotation Calculator, Contract Reminder | Customers, to this app | The name, business ID and contact details of a customer, copied to the project | `SUITE_DIRECTORY_URL` |
+| Customer Management, Quotation Calculator, Contract Reminder | Customers, to this app | The name, business ID and contact details of a customer, copied to the project, and compared with it later | `SUITE_DIRECTORY_URL` |
 | Customer Management | Records of a customer, from this app | The projects of a customer: code, name, status and date | This app's address in the setting of the other app |
 | Staff Manager | People, to this app | The name, team and work email of a member | `SUITE_PEOPLE_URL` |
 | Quotation Calculator | Planned project, to this app | An accepted quotation becomes a planned project once, with its customer, budget and tasks | This app's address in the setting of the other app |
@@ -199,6 +199,9 @@ the page, and the work goes on without it.
 - **Who owns the data**: Project Management owns the projects. The hours belong to Timesheet, the invoices to Invoicing, the
   customers to Customer Management and the people to Staff Manager. Sums are asked for when a page is opened and not stored.
 - **Copied details stay as they were.** A change in the other app does not change a project. The link to the record stays.
+  When someone who manages a project opens it, the customer is compared with the record it was copied from. If the details
+  are different, the page shows both, and a button takes the current ones. A detail that is empty in the other app is not a
+  difference and stays as it is here. Archived projects are not compared.
 - **A sent task** goes once to each app. When someone opens it here again after it was done there, it stays open.
 
 `SUITE_DIRECTORY_URL` and `SUITE_TASK_URLS` take several addresses separated by commas; the others take one.

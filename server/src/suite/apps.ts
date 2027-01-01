@@ -21,12 +21,16 @@ export function appName(app: string, lang: Lang, given = ''): string {
   return Object.hasOwn(APPS, app) ? APPS[app]![lang] : given || app;
 }
 
+/** The app that has such an address in the suite, or null when the address does not tell. */
+export function appOfAddress(address: string): string | null {
+  const host = new URL(address).hostname.split('.')[0]!;
+  return Object.keys(APPS).find((app) => app === host || APPS[app]!.host === host) ?? null;
+}
+
 /** A name for an address that did not answer: the app that has such an address in the suite, or the host name. */
 export function nameOfAddress(address: string, lang: Lang): string {
-  const { hostname } = new URL(address);
-  const host = hostname.split('.')[0]!;
-  const id = Object.keys(APPS).find((app) => app === host || APPS[app]!.host === host);
-  return id ? appName(id, lang) : hostname;
+  const id = appOfAddress(address);
+  return id ? appName(id, lang) : new URL(address).hostname;
 }
 
 /** What the pages can offer. */

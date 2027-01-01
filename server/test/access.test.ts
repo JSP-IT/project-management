@@ -44,6 +44,7 @@ const EXPECTED: Record<string, Access> = {
   'GET /api/accounts': 'manager',
   'GET /api/lookup/customers': 'manager',
   'GET /api/lookup/people': 'manager',
+  'GET /api/projects/:id/customer-now': 'manager',
   'GET /api/projects/:id/hours': 'employee',
   'GET /api/projects/:id/invoices': 'manager',
   'GET /api/task-targets': 'manager',

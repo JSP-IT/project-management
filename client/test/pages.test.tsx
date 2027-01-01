@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../src/App.tsx';
@@ -126,6 +126,71 @@ describe('a project', () => {
     expect(confirm).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: 'Delete for good' })).toBeInTheDocument();
     for (const name of ['Add task', 'Add note', 'Add cost']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  });
+});
+
+describe('the customer of a project that was copied from another app', () => {
+  const customer = { name: 'Customer Oy', businessId: '1234567-8', contactPerson: 'Anna', email: 'anna@example.com', phone: '040', address: 'Street 1\n00100 Helsinki', app: 'customer-management', id: 'customer:12', url: 'https://customers.example.com/12' };
+  const { app: _app, ...record } = customer;
+  const copied = { ...managed, customer };
+  const NOW = 'GET /api/projects/5/customer-now';
+  const open = (project: object, now: Body, more: Record<string, Body> = {}, who: object = manager) => {
+    const answers: Record<string, Body> = { 'GET /api/projects/5': { body: project }, [NOW]: now, ...more };
+    return { answers, ...start('/projects/5', who, answers, { customers: true }) };
+  };
+  const ok = (now: object | null): Body => ({ body: { state: 'ok', name: 'Customer Management', record: now } });
+  const take = () => screen.queryByRole('button', { name: 'Take the current details' });
+
+  it('shows what has changed, and takes it only when the person chooses', async () => {
+    const { answers, sent } = open(copied, ok({ ...record, name: ' Customer Oy ', phone: '050', email: '', address: 'Street 1 \r\n00100 Helsinki\n' }), { 'PATCH /api/projects/5': { status: 204 } });
+    expect(await screen.findByText('The details of the customer have changed in Customer Management.')).toBeInTheDocument();
+    // Spaces, line breaks and a detail that the other app does not have are not differences.
+    const shown = document.querySelector('.changes')!;
+    expect(within(shown as HTMLElement).getAllByRole('term').map((x) => x.textContent)).toEqual(['Phone']);
+    expect(shown).toHaveTextContent('PhoneIn this project040In Customer Management050');
+    expect(sent('PATCH', '/api/projects/5')).toEqual([]);
+    answers['GET /api/projects/5'] = { body: { ...copied, version: 5, customer: { ...customer, phone: '050' } } };
+    await userEvent.click(take()!);
+    expect(await screen.findByText('The project now has the current details.')).toBeInTheDocument();
+    expect(sent('PATCH', '/api/projects/5')).toMatchObject([{ version: 4, customer: { ...customer, name: ' Customer Oy ', phone: '050', address: expect.stringContaining('Street 1') } }]);
+    expect(take()).not.toBeInTheDocument();
+  });
+
+  it('links the project to the record that is left of a merge', async () => {
+    const { sent } = open(copied, ok({ ...record, id: 'customer:30', url: '' }), { 'PATCH /api/projects/5': { status: 409, body: { error: 'changed', message: 'x' } } });
+    expect(await screen.findByText('The customer has been merged into another one in Customer Management: Customer Oy.')).toBeInTheDocument();
+    await userEvent.click(take()!);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed this');
+    expect(sent('PATCH', '/api/projects/5')).toEqual([{ version: 4, customer: { ...customer, id: 'customer:30', url: '' } }]);
+  });
+
+  it('says nothing when the details are the same', async () => {
+    const { calls } = open(copied, ok(record));
+    await waitFor(() => expect(calls.map((c) => c.url)).toContain('/api/projects/5/customer-now'));
+    await screen.findByText('1 of 2 tasks done');
+    expect(document.querySelector('.customer-now')).toHaveTextContent(/^$/);
+  });
+
+  it.each([
+    [{ body: { state: 'unavailable', name: 'Customer Management', record: null } }, /Customer Management does not answer right now/],
+    [{ body: { state: 'not_connected', name: 'Customer Management', record: null } }, /Customer Management is not connected to this app/],
+    [{ status: 500, body: {} }, /could not be compared with Customer Management/],
+    [ok(null), /does not have the customer any more/],
+  ] as [Body, RegExp][])('tells calmly why there is nothing to compare with', async (now, text) => {
+    open(copied, now);
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(take()).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in Customer Management' })).toBeInTheDocument();
+  });
+
+  it('is not asked for those who cannot edit, in the archive or for a customer that was typed here', async () => {
+    for (const project of [{ ...joined, customer }, { ...copied, archived: true, canManage: false }, managed]) {
+      const { calls } = open(project, ok({ ...record, phone: '050' }));
+      await screen.findByText('1 of 2 tasks done');
+      expect(calls.map((c) => c.url)).not.toContain('/api/projects/5/customer-now');
+      cleanup();
+    }
   });
 });
 

@@ -3,7 +3,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { forbidden, notFound } from '../errors.ts';
 import { access, currentUser, type AppContext } from '../http.ts';
-import { seesMoney } from '../policy.ts';
+import { manages, seesMoney } from '../policy.ts';
 import { Connections, type Caller } from '../services/connections.ts';
 import { ProjectService } from '../services/projects.ts';
 import { SentTasks } from '../services/sent-tasks.ts';
@@ -32,6 +32,19 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: AppContext):
 
   app.get('/api/lookup/customers', access('manager'), async (req) => need(apps, has.customers).customers(await caller(req), lookupQuery.parse(req.query).q));
   app.get('/api/lookup/people', access('manager'), async (req) => need(apps, has.people).people(await caller(req), lookupQuery.parse(req.query).q));
+
+  /**
+   * The current details of the customer in the app that they were copied from, for someone who may take them into the
+   * project. An archived project stays as it is, and a customer that was typed here has nothing to be compared with.
+   */
+  app.get('/api/projects/:id/customer-now', access('manager'), async (req) => {
+    const service = need(apps, has.customers);
+    const { project, relation } = await projects.load(ctx.db, currentUser(req), idOf(req));
+    if (!manages(relation)) throw forbidden();
+    const { app: from, id } = project.customer ?? {};
+    if (project.archivedAt || !from || !id) throw notFound('Record');
+    return service.customerNow(await caller(req), { app: from, id });
+  });
 
   /** The sums of the hours that the person sees in Timesheet. */
   app.get('/api/projects/:id/hours', access('employee'), async (req) => {

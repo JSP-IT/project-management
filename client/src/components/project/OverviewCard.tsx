@@ -1,10 +1,10 @@
-import type { Project } from '../../api/types.ts';
 import { appName } from '../../apps.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { Card } from '../ui.tsx';
-import { counted, Fact, Progress, usePeriod } from './shared.tsx';
+import { CustomerNow } from './CustomerNow.tsx';
+import { counted, Fact, Progress, usePeriod, type PartProps } from './shared.tsx';
 
-export function OverviewCard({ project }: { project: Project }) {
+export function OverviewCard({ project, reload }: PartProps) {
   const { t, locale } = useI18n();
   const period = usePeriod()(project);
   const { customer, source } = project;
@@ -58,6 +58,7 @@ export function OverviewCard({ project }: { project: Project }) {
           )}
         </dl>
       </div>
+      <CustomerNow project={project} reload={reload} />
     </Card>
   );
 }

@@ -58,6 +58,7 @@ describe('isolated mode', () => {
     for (const [method, path] of [
       ['GET', '/api/lookup/customers?q=a'],
       ['GET', '/api/lookup/people?q=a'],
+      ['GET', `/api/projects/${id}/customer-now`],
       ['GET', `/api/projects/${id}/hours`],
       ['GET', `/api/projects/${id}/invoices`],
       ['GET', '/api/task-targets'],

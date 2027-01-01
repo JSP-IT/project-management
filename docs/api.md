@@ -173,7 +173,7 @@ status is included, newest first, and `total` tells how many there are. The amou
 | `notes` | Optional, at most 10,000 characters. Becomes the first note. |
 | `repeat` | `true` makes another project of the same `source` |
 
-- The answer is 201 with `draft`: `id`, `title`, `status` and `url`.
+- The answer is 201 with `draft`: `id`, `code`, `title`, `status` and `url`.
 - **`Idempotency-Key`** (optional): the same key with the same body gives the first project again with 200 and the header
   `Idempotent-Replayed: true`. With another body the answer is 422. A key belongs to the person who used it. A request that is refused does not use its key.
 - **When there is a project of the same `source`** the answer is 409 `already_exists`. `existing` has its `id`, `title` and `url`, or
@@ -247,7 +247,7 @@ With the person's own token, and only from the addresses in the settings. An ans
 
 | Setting | Endpoint |
 | --- | --- |
-| `SUITE_DIRECTORY_URL` | `GET /api/suite/directory` |
+| `SUITE_DIRECTORY_URL` | `GET /api/suite/directory`, with `q` for a search and with `ids` for the current details of a project's customer |
 | `SUITE_PEOPLE_URL` | `GET /api/suite/people` |
 | `SUITE_HOURS_URL` | `GET /api/suite/project-hours` |
 | `SUITE_PROJECT_INVOICES_URL` | `GET /api/suite/project-invoices` |

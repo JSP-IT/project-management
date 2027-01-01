@@ -157,6 +157,78 @@ describe('customers and people', () => {
   });
 });
 
+describe('the customer of a project, compared with the record it was copied from', () => {
+  const REF = { app: 'customer-management', id: 'customer:12' };
+  const copy = { name: 'Asunto Oy Esimerkki', businessId: '1234567-8', contactPerson: 'Anna', email: 'anna@example.com', phone: '040', address: 'Street 1' };
+  const record = { id: 'customer:12', ...copy, phone: '050', url: 'https://customers.example.com/customers/12' };
+  const directory = (items: unknown[], app = 'customer-management') => json({ contract: 1, app, name: 'x', items });
+  let w: World, api: Awaited<ReturnType<typeof start>>['api'], id: number;
+  beforeAll(async () => {
+    ({ w, api } = await start());
+    id = await make({ api }, '/api/projects', { name: 'Painting', customer: { ...copy, ...REF } });
+  });
+  const now = (project = id) => api('GET', `/api/projects/${project}/customer-now`);
+
+  it('is asked by its id, and only the app of the record counts', async () => {
+    answers.customers = directory([record]);
+    // The same id in another app is another customer.
+    answers.quotes = directory([{ ...record, name: 'Somebody Else Oy' }], 'quotation-calculator');
+    expect((await now()).body).toEqual({ state: 'ok', name: 'Customer Management', record });
+    expect(asked.map((a) => a.path)).toEqual(['/directory?ids=customer%3A12', '/directory?ids=customer%3A12']);
+    expect(asked[0]).toMatchObject({ method: 'GET', token: 'Bearer token-1' });
+    answers.customers = directory([{ ...record, id: 'partner:1' }], 'contract-reminder');
+    expect((await now()).body).toEqual({ state: 'not_connected', name: 'Customer Management', record: null });
+  });
+
+  it('after a merge the remaining record is given', async () => {
+    answers.customers = directory([{ ...record, id: 'customer:30', name: 'Remaining Oy', mergedFrom: [7, 'customer:9', 'customer:12'] }]);
+    expect((await now()).body).toEqual({ state: 'ok', name: 'Customer Management', record: { ...record, id: 'customer:30', name: 'Remaining Oy' } });
+  });
+
+  it('an older app that answers with other customers gives nothing to compare with', async () => {
+    for (const items of [[{ ...record, id: 'customer:1' }], [record, { ...record, id: 'customer:13' }], [{ ...record, id: 'customer:30', mergedFrom: 'customer:12' }]]) {
+      answers.customers = directory(items);
+      expect((await now()).body).toEqual({ state: 'unsupported', name: 'Customer Management', record: null });
+    }
+  });
+
+  it('a record that is gone, and an app that does not answer, are told', async () => {
+    answers.customers = directory([]);
+    expect((await now()).body).toEqual({ state: 'ok', name: 'Customer Management', record: null });
+    answers.quotes = directory([], 'quotation-calculator');
+    for (const [answer, state] of [[status(500), 'unavailable'], [status(401), 'sign_in'], [status(403), 'forbidden'], [status(404), 'unsupported'], [json({ contract: 2 }), 'unavailable']] as const) {
+      answers.customers = answer;
+      expect((await now()).body).toEqual({ state, name: 'Customer Management', record: null });
+    }
+    expect((await api('GET', `/api/projects/${id}`)).body.customer).toMatchObject(copy);
+  });
+
+  it('is not asked for someone who cannot change the project, and not without a record or in the archive', async () => {
+    answers.customers = directory([record]);
+    const member = await signIn(w, provider.get(), claims('member', 'manager'), { tokens: TOKENS });
+    expect((await member.api('GET', `/api/projects/${id}/customer-now`)).status).toBe(404);
+    await make({ api }, `/api/projects/${id}/members`, { name: 'Member', email: 'member@example.com' });
+    expect((await member.api('GET', `/api/projects/${id}/customer-now`)).status).toBe(403);
+    expect((await now(await make({ api }, '/api/projects', { name: 'Typed', customer: copy }))).status).toBe(404);
+    expect((await now(await make({ api }, '/api/projects', { name: 'Internal' }))).status).toBe(404);
+    const old = await make({ api }, '/api/projects', { name: 'Old', customer: { ...copy, ...REF } });
+    await api('POST', `/api/projects/${old}/archive`);
+    expect((await now(old)).status).toBe(404);
+    expect(asked).toEqual([]);
+  });
+
+  it('the current details are taken with an ordinary change: checked, audited and refused when somebody was faster', async () => {
+    answers.customers = directory([record]);
+    const project = await make({ api }, '/api/projects', { name: 'Floor', customer: { ...copy, ...REF } });
+    const { body } = await now(project);
+    const customer = { ...body.record, app: 'customer-management' };
+    expect((await api('PATCH', `/api/projects/${project}`, { customer, version: 1 })).status).toBe(204);
+    expect((await api('GET', `/api/projects/${project}`)).body).toMatchObject({ version: 2, customer });
+    expect((await w.db.query("SELECT fields FROM audit_log WHERE action = 'project.update' AND entity_id = $1", [project])).rows).toEqual([{ fields: ['customer'] }]);
+    expect((await api('PATCH', `/api/projects/${project}`, { customer: { ...customer, phone: '1' }, version: 1 })).body.error).toBe('changed');
+  });
+});
+
 describe('hours and invoices of a project', () => {
   it('are sums that nobody can ask of a project they do not see', async () => {
     const { w, api, id } = await start();

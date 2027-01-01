@@ -306,6 +306,17 @@ export const fi: Record<MessageKey, string> = {
   'project.lateCount': '{count} myöhässä',
   'project.billable': 'Laskutettava',
 
+  'customerNow.changed': 'Asiakkaan tiedot ovat muuttuneet sovelluksessa {name}.',
+  'customerNow.merged': 'Asiakas on yhdistetty toiseen sovelluksessa {name}: {customer}.',
+  'customerNow.before': 'Tässä projektissa',
+  'customerNow.now': 'Sovelluksessa {name}',
+  'customerNow.hint': 'Projektilla on oma kopio tiedoista, kunnes otat nykyiset tiedot käyttöön.',
+  'customerNow.take': 'Ota nykyiset tiedot käyttöön',
+  'customerNow.taken': 'Projektissa on nyt nykyiset tiedot.',
+  'customerNow.failed': 'Asiakkaan tietoja ei voitu verrata sovellukseen {name}.',
+  'customerNow.notConnected': '{name} ei ole yhteydessä tähän sovellukseen.',
+  'customerNow.gone': 'Asiakasta ei enää ole sovelluksessa {name}, tai sinulla ei ole oikeutta nähdä sitä siellä. Täällä tiedot säilyvät ennallaan.',
+
   'form.new': 'Uusi projekti',
   'form.edit': 'Muokkaa: {name}',
   'form.basic': 'Projekti',
